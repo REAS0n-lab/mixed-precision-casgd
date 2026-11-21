@@ -256,27 +256,9 @@ theorem correction_abs_le_of_paper_model (s b j : ℕ) (uc α rhat zhat p ζ S �
 
 /-! ## Lemma A.1(iii) -/
 
-private theorem KernelParams.Nonneg.θG_nonneg {R : KernelParams} (hR : R.Nonneg) :
-    0 ≤ R.θG := by
-  have h : (1 : ℝ) ≤ (1 + R.uA) ^ 2 * (1 + R.φG) * (1 + R.κG) :=
-    one_le_mul_of_one_le_of_one_le
-      (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith [hR.uA]))
-        (by linarith [hR.φG]))
-      (by linarith [hR.κG])
-  unfold KernelParams.θG
-  linarith
-
-private theorem KernelParams.Nonneg.ψc_nonneg {R : KernelParams} (hR : R.Nonneg)
-    (s b : ℕ) : 0 ≤ R.ψc s b :=
-  add_nonneg hR.aG (mul_nonneg hR.ac (Nat.cast_nonneg _))
-
 namespace OuterIteration
 
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
-
-private theorem abs_G_L_le (i j : Fin (s * b)) : |D.G_L i j| ≤ D.H_L i j :=
-  strictBlockLower_abs_le_mask b D.G D.H i j
-    ((Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq (by simp [H, abs_mul])))
 
 private theorem abs_Ghat_L_sub_le (R : KernelParams)
     (hii : ∀ i j, |D.Ghat i j - D.G i j| ≤ R.θG * D.H i j) (i j : Fin (s * b)) :

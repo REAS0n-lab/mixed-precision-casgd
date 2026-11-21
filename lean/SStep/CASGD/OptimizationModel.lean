@@ -5,11 +5,10 @@ import SStep.CASGD.GlobalTheorem
 /-!
 # The optimization model of Assumption 5.5 and the hypotheses of Theorem 5.8
 
-`casgd_paper_global_finite_horizon` (module `GlobalTheorem`) assumes two
-first-order inequalities at the visited iterates (`hstrong`, `hsmooth`) and the
-final-loss inequality (`hloss`). This module replaces them by the conditions of
-Assumption 5.5 on the objective, stated in first-order form for a function
-`F`, a map `gradF`, a set `X` (the region `X_R`), and a point `xstar`:
+This module proves the conclusions of Theorem 5.8 over the abstract
+expectation interfaces, from the conditions of Assumption 5.5 on the
+objective, stated in first-order form for a function `F`, a map `gradF`, a set
+`X` (the region `X_R`), and a point `xstar`:
 
 * `FirstOrderStronglyConvexOn F gradF X μ` (SC): for `x, y ∈ X`,
   `F(y) ≥ F(x) + ⟨gradF(x), y - x⟩ + (μ/2) ‖y - x‖₂²`;
@@ -17,8 +16,9 @@ Assumption 5.5 on the objective, stated in first-order form for a function
   `F(y) ≤ F(x) + ⟨gradF(x), y - x⟩ + (L/2) ‖y - x‖₂²`;
 * (MIN): `F(xstar) ≤ F(y)` for all `y`, and `xstar ∈ X`.
 
-The proof follows Appendix A.4. It does not pass through `hsmooth`, which the
-two inequalities of that proof yield only for `η ≤ 1/(2 L_F)`.
+The proof follows Appendix A.4 and covers the step sizes `η ≤ 1/L_F`. It does
+not pass through the inequality `η ‖gradF(x)‖₂² ≤ ⟨gradF(x), x - x⋆⟩`, which
+the two inequalities of that proof yield only for `η ≤ 1/(2 L_F)`.
 
 ## Main results
 
@@ -32,9 +32,6 @@ two inequalities of that proof yield only for `η ≤ 1/(2 L_F)`.
   `gradient_step_contract_of_optimization_model`: the one-step inequalities of
   Appendix A.4 for an exact gradient step, the last one for `η ≤ 1/L`.
 * `loss_gap_le_of_smooth`: `F(y) - F(x⋆) ≤ (L/2) ‖y - x⋆‖₂²`.
-* `strong_monotone_of_strongly_convex`: `μ ‖x - x⋆‖₂² ≤ ⟨gradF(x), x - x⋆⟩`
-  for `x ∈ X`, the hypothesis `hstrong` of
-  `casgd_paper_global_finite_horizon`.
 * `strong_convexity_le_smoothness`: `μ ≤ L` when `X` contains a point other
   than `x⋆`.
 * `expected_sgd_step_contraction_of_optimization_model` and its conditional
@@ -197,8 +194,7 @@ theorem grad_eq_zero_of_smooth_of_minimizer {n : ℕ}
 with `gradF(x⋆) = 0` gives
 
   `F(y) - F(x⋆) ≤ (L/2) ‖y - x⋆‖₂²` for every `y`.
-
-This is the hypothesis `hloss` of `casgd_paper_global_finite_horizon`. -/
+ -/
 theorem loss_gap_le_of_smooth {n : ℕ}
     (F : (Fin n → ℝ) → ℝ) (gradF : (Fin n → ℝ) → Fin n → ℝ)
     (xstar : Fin n → ℝ) (L : ℝ) (hL : 0 < L)
@@ -212,32 +208,6 @@ theorem loss_gap_le_of_smooth {n : ℕ}
     rw [grad_eq_zero_of_smooth_of_minimizer F gradF xstar L hL hSM hmin i]
     ring
   rw [hzero] at h
-  linarith
-
-/-- Strong monotonicity at `x⋆`: for `x ∈ X`,
-
-  `μ ‖x - x⋆‖₂² ≤ ⟨gradF(x), x - x⋆⟩`.
-
-This is the hypothesis `hstrong` of `casgd_paper_global_finite_horizon`. It
-follows from strong convexity applied at `(x, x⋆)` and at `(x⋆, x)` and from
-`gradF(x⋆) = 0`. -/
-theorem strong_monotone_of_strongly_convex {n : ℕ}
-    (F : (Fin n → ℝ) → ℝ) (gradF : (Fin n → ℝ) → Fin n → ℝ)
-    (X : Set (Fin n → ℝ)) (xstar : Fin n → ℝ) (μ L : ℝ) (hL : 0 < L)
-    (hSC : FirstOrderStronglyConvexOn F gradF X μ)
-    (hSM : FirstOrderSmooth F gradF L)
-    (hmin : ∀ y, F xstar ≤ F y) (hxstar : xstar ∈ X)
-    (x : Fin n → ℝ) (hx : x ∈ X) :
-    μ * vecNorm2 (fun i => x i - xstar i) ^ 2 ≤
-      ∑ i : Fin n, gradF x i * (x i - xstar i) := by
-  have h1 := inner_grad_ge_of_strongly_convex F gradF X xstar μ hSC hxstar x hx
-  have h2 := hSC xstar hxstar x hx
-  have hzero : ∑ i : Fin n, gradF xstar i * (x i - xstar i) = 0 := by
-    apply Finset.sum_eq_zero
-    intro i _
-    rw [grad_eq_zero_of_smooth_of_minimizer F gradF xstar L hL hSM hmin i]
-    ring
-  rw [hzero] at h2
   linarith
 
 /-- `μ ≤ L` when strong convexity on `X` and smoothness hold for the same pair
@@ -517,9 +487,7 @@ If `χ > 0` and `ω = (1 + χ) (1 - μ η)^s < 1`, then
 and `E[F(x̂_M) - F(x⋆)] ≤ (L_F/2) E‖x̂_M - x⋆‖₂²`. The third conjunct combines
 the two bounds.
 
-The conclusion is that of `casgd_paper_global_finite_horizon`. Its hypotheses
-`hstrong`, `hsmooth`, `hloss`, and `0 ≤ 1 - μ η` are derived here; the step
-size ranges up to `1/L_F` as in Assumption 5.5. The conditions `hsgdLaw`,
+The step size ranges up to `1/L_F` as in Assumption 5.5. The conditions `hsgdLaw`,
 `hunbiased`, and `hvar` on the stochastic gradient, the perturbation bound
 `herr` for every outcome, and the deterministic initial iterate `hinit` remain
 hypotheses. -/

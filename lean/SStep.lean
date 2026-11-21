@@ -53,8 +53,9 @@ the docstrings of this package refer to that paper.
   the first-order form of strong convexity, unbiasedness and the variance
   bound `σ_F²/b`, and the identification of the exact CA-SGD block with `s`
   SGD steps are derived. `casgd_paper_global_finite_horizon_uniform_sampling`
-  and `casgd_paper_global_finite_horizon` are the underlying statements for an
-  abstract objective and an abstract expectation interface.
+  and `casgd_paper_global_finite_horizon_of_optimization_model` are the
+  underlying statements for an abstract objective and an abstract expectation
+  interface.
 
 ## What remains a hypothesis
 
@@ -85,8 +86,8 @@ Local error:
   quantities of Eq. (7), the model of one outer iteration, and the GLM
   objective and gradients.
 * `BlockStructure`, `Nilpotent`, `LocalError`: the strict block lower
-  triangular part, its nilpotency, the finite Neumann sum behind `K_s`
-  (Eq. (6)), and the 2-norm of the error decomposition Eq. (22).
+  triangular part, its nilpotency, and the 2-norm of the error decomposition
+  Eq. (22).
 * `Norms`: the operator 2-norm as a least constant, and the consequences of
   Assumption 5.1.
 * `KernelBounds`: Lemma A.1(i), (ii), (v).
@@ -105,11 +106,11 @@ Local error:
 Convergence:
 
 * `GlobalConvergence`, `Assembly`, `GlobalTheorem`: the expectation interface,
-  the one-step and block contractions, and Theorem 5.8 over that interface.
+  the one-step and block contractions, and the quantities of Eq. (15).
 * `FiniteProbability`, `SamplingModel`: uniform draws with replacement and
   Theorem 5.8 on that model.
-* `OptimizationModel`: Theorem 5.8 from the first-order forms of strong
-  convexity and smoothness.
+* `OptimizationModel`: Theorem 5.8 over the expectation interface, from the
+  first-order forms of strong convexity and smoothness.
 * `GLMSmoothness`: smoothness of the GLM objective with `L_F ≤ L_σ`, the
   descent lemma, and strong convexity in first-order form.
 * `MiniBatch`: unbiasedness and variance of the mini-batch gradient, and the

@@ -21,9 +21,8 @@ matrix", and "Descent direction" paragraphs of the proof of Lemma A.1.
 * `OuterIteration.margin_error_norm`, `OuterIteration.gram_apply_error_norm`,
   `OuterIteration.gramL_error_opNorm2Le`: the 2-norm statements
   `‖q_r‖₂ ≤ B_r`, `‖q_G‖₂ ≤ B_G`, and `‖|Δ_G|‖₂ ≤ D_G` of Lemma A.1(i) and (ii).
-* `OuterIteration.abs_G_L_apply_norm_le`, `OuterIteration.r_norm_le`,
-  `OuterIteration.Ytd_norm_le`: the three facts about the source quantities of
-  Eq. (7) stated before Lemma A.1.
+* `OuterIteration.Ytd_norm_le`: `‖Yᵀ d‖₂ ≤ T_g` for the source quantity `T_g`
+  of Eq. (7).
 
 The rank-local slabs of the block-column partition are the fibers of the rank
 map `rk`; the sums over ranks are evaluated with `Finset.sum_fiberwise`.
@@ -113,11 +112,6 @@ private theorem scaled_apply_norm_le {m p : ℕ} (c : ℝ) (hc : 0 ≤ c)
     rw [abs_mul, ← mul_assoc]
     exact mul_le_mul_of_nonneg_right (hE i j) (abs_nonneg _)
 
-/-- `θ_G ≥ 0` for nonnegative coefficients. -/
-private theorem KernelParams.θG_nonneg (R : KernelParams) (hR : R.Nonneg) : 0 ≤ R.θG :=
-  sub_nonneg.2 (one_le_mul_of_one_le_of_one_le (one_le_mul_of_one_le_of_one_le
-    (one_le_pow₀ (by linarith [hR.uA])) (by linarith [hR.φG])) (by linarith [hR.κG]))
-
 namespace OuterIteration
 
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
@@ -177,11 +171,6 @@ theorem descent_error_abs (R : KernelParams) (zmax : ℝ) (hR : R.Nonneg)
 
 /-! ## The strict block lower triangular part -/
 
-/-- `|G_L| ≤ H_L` entrywise (Appendix A.1). -/
-private theorem abs_G_L_le (i j : Fin (s * b)) : |D.G_L i j| ≤ D.H_L i j :=
-  strictBlockLower_abs_le_mask b D.G D.H i j
-    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun _ _ => (abs_mul _ _).le))
-
 /-- **Eq. (17)**: `|Δ_G| ≤ θ_G H_L` and `|Ĝ_L| ≤ (1 + θ_G) H_L` entrywise, where
 `Δ_G = Ĝ_L - G_L`. The bound `|Ĝ - G| ≤ θ_G |Y| |Y|ᵀ` on the full Gram matrix
 is the hypothesis `hii`; `gram_error_abs` derives it from `IsComputed`. -/
@@ -219,7 +208,7 @@ theorem gram_apply_error_norm (R : KernelParams) (zmax : ℝ) (hR : R.Nonneg)
     vecNorm2 (fun i => D.α * ∑ j : Fin (s * b), (D.Ghat_L i j - D.G_L i j) * D.d j) ≤
       D.α * R.θG * D.TG := by
   rw [vecNorm2_smul, abs_of_nonneg hα, mul_assoc]
-  exact mul_le_mul_of_nonneg_left (scaled_apply_norm_le R.θG (R.θG_nonneg hR) _ D.H_L D.d
+  exact mul_le_mul_of_nonneg_left (scaled_apply_norm_le R.θG (hR.θG_nonneg) _ D.H_L D.d
     fun i j => (D.gramL_error_abs R (D.gram_error_abs R zmax hR hcomp) i j).1) hα
 
 /-- **Lemma A.1(ii), second part**: `‖|Δ_G|‖₂ ≤ θ_G ‖H_L‖₂ = D_G` (Eq. (9)), in
@@ -230,7 +219,7 @@ theorem gramL_error_opNorm2Le (R : KernelParams) (zmax nH : ℝ) (hR : R.Nonneg)
     (hcomp : D.IsComputed R zmax) (hH : opNorm2Le D.H_L nH) :
     opNorm2Le (fun i j => |D.Ghat_L i j - D.G_L i j|) (R.θG * nH) := by
   intro x
-  have hθ := R.θG_nonneg hR
+  have hθ := hR.θG_nonneg
   have h1 := scaled_apply_norm_le R.θG hθ (fun i j => |D.Ghat_L i j - D.G_L i j|) D.H_L x
     fun i j => (abs_abs _).trans_le
       (D.gramL_error_abs R (D.gram_error_abs R zmax hR hcomp) i j).1
@@ -239,18 +228,6 @@ theorem gramL_error_opNorm2Le (R : KernelParams) (zmax nH : ℝ) (hR : R.Nonneg)
   exact h1.trans ((mul_le_mul_of_nonneg_left h2 hθ).trans_eq (mul_assoc _ _ _).symm)
 
 /-! ## The source quantities of Eq. (7) -/
-
-/-- `‖|G_L| |d|‖₂ ≤ ‖H_L |d|‖₂ = T_G` (Appendix A.1, Eq. (7)). -/
-theorem abs_G_L_apply_norm_le :
-    vecNorm2 (fun i => ∑ j : Fin (s * b), |D.G_L i j| * |D.d j|) ≤ D.TG :=
-  vecNorm2_le_of_abs_le _ _ fun i => by
-    rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => mul_nonneg (abs_nonneg _) (abs_nonneg _))]
-    exact Finset.sum_le_sum fun j _ =>
-      mul_le_mul_of_nonneg_right (D.abs_G_L_le i j) (abs_nonneg _)
-
-/-- `‖r‖₂ ≤ ‖|Y| |x|‖₂ = T_r` (Appendix A.1, Eq. (7)). -/
-theorem r_norm_le : vecNorm2 D.r ≤ D.Tr :=
-  applyVec_vecNorm2_le_of_entry_le D.Y (fun i k => |D.Y i k|) D.x fun _ _ => le_rfl
 
 /-- `‖Yᵀ d‖₂ ≤ ‖|Y|ᵀ |d|‖₂ = T_g` (Appendix A.1, Eq. (7)). -/
 theorem Ytd_norm_le : vecNorm2 D.Ytd ≤ D.Tg :=

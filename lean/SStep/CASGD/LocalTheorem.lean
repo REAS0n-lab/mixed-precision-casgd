@@ -168,43 +168,6 @@ private theorem abs_sum_mul_le {m : ℕ} (e h x : Fin m → ℝ) (c : ℝ)
           exact mul_le_mul_of_nonneg_right (he j) (abs_nonneg _)
     _ = c * ∑ j : Fin m, h j * |x j| := by rw [Finset.mul_sum]
 
-namespace KernelParams.Nonneg
-
-variable {R : KernelParams} (hR : R.Nonneg)
-include hR
-
-/-- `θ_r ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
-private theorem θr_nonneg : 0 ≤ R.θr := by
-  have h : 1 ≤ (1 + R.uA) * (1 + R.φr) * (1 + R.κr) :=
-    one_le_mul_of_one_le_of_one_le
-      (one_le_mul_of_one_le_of_one_le (by linarith [hR.uA]) (by linarith [hR.φr]))
-      (by linarith [hR.κr])
-  unfold KernelParams.θr
-  linarith
-
-/-- `θ_G ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
-private theorem θG_nonneg : 0 ≤ R.θG := by
-  have h : 1 ≤ (1 + R.uA) ^ 2 * (1 + R.φG) * (1 + R.κG) :=
-    one_le_mul_of_one_le_of_one_le
-      (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith [hR.uA]))
-        (by linarith [hR.φG]))
-      (by linarith [hR.κG])
-  unfold KernelParams.θG
-  linarith
-
-/-- `θ_g ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
-private theorem θg_nonneg : 0 ≤ R.θg := by
-  have h : 1 ≤ (1 + R.uA) * (1 + R.φg) :=
-    one_le_mul_of_one_le_of_one_le (by linarith [hR.uA]) (by linarith [hR.φg])
-  unfold KernelParams.θg
-  linarith
-
-/-- `ψ_c ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
-private theorem ψc_nonneg (s b : ℕ) : 0 ≤ R.ψc s b :=
-  add_nonneg hR.aG (mul_nonneg hR.ac (Nat.cast_nonneg _))
-
-end KernelParams.Nonneg
-
 namespace OuterIteration
 
 variable {s b n P : ℕ} (D : OuterIteration s b n P)

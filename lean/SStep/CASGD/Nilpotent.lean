@@ -14,12 +14,10 @@ sum, and the proof of Theorem 5.6 multiplies the recursion Eq. (20) by it.
 ## Main results
 
 * `matPow_strictBlockLower_eq_zero`: `(strictBlockLower b M)^s = 0`.
-* `strictBlockLower_neumann_resolution`: if `L` is nonnegative and
-  `(I - L) w = v`, then `|w| ≤ S_{s-1} |v|` componentwise.
 
-The matrix powers, the Neumann sums, and the resolution with remainder
-(`matPow`, `neumannSum`, `neumann_resolution_approx`) are those of the
-`LeanFpAnalysis` library. Nilpotency removes the remainder term.
+The matrix powers and the Neumann sums (`matPow`, `neumannSum`) are those of
+the `LeanFpAnalysis` library. `LocalTheorem` uses nilpotency to resolve the
+recursion Eq. (20) and to show that the Neumann sum is the inverse.
 
 The proof of nilpotency tracks a block gap. A matrix `M` has block gap `g` if
 `M_ij ≠ 0` implies `j / b + g ≤ i / b`. Block gaps add under matrix
@@ -109,36 +107,5 @@ theorem matPow_strictBlockLower_eq_zero (s b : ℕ)
   generalize (i : ℕ) / b = a at hle hi
   generalize (j : ℕ) / b = c at hle
   omega
-
-/-- **Resolution by the finite Neumann sum.**
-
-Let `L = strictBlockLower b M` with `M ≥ 0` entrywise and
-`S_{s-1} = ∑_{k<s} L^k`. If `(I - L) w = v`, then
-
-  `|w_i| ≤ ∑_j S_{s-1}(i, j) |v_j|`.
-
-The remainder `L^s |w|` of `neumann_resolution_approx` vanishes by
-`matPow_strictBlockLower_eq_zero`. The proof of Theorem 5.6 uses the same
-nonnegative finite inverse after Eq. (20), where it is applied to a
-componentwise inequality; the hypothesis here is a linear system, and
-`strictBlockLower_neumann_resolution_of_le` (`LocalTheorem`) treats the
-inequality. -/
-theorem strictBlockLower_neumann_resolution (s b : ℕ) (hs : 0 < s)
-    (M : Fin (s * b) → Fin (s * b) → ℝ) (hM : ∀ i j, 0 ≤ M i j)
-    (v w : Fin (s * b) → ℝ)
-    (hsolve : ∀ i, w i - ∑ j : Fin (s * b), strictBlockLower b M i j * w j = v i) :
-    ∀ i, |w i| ≤
-      ∑ j : Fin (s * b), neumannSum (s * b) (strictBlockLower b M) (s - 1) i j * |v j| := by
-  intro i
-  have hLnonneg : ∀ a c : Fin (s * b), 0 ≤ strictBlockLower b M a c := by
-    intro a c
-    by_cases h : (c : ℕ) / b < (a : ℕ) / b
-    · simpa [strictBlockLower, h] using hM a c
-    · simp [strictBlockLower, h]
-  have hres :=
-    neumann_resolution_approx (s * b) (strictBlockLower b M) hLnonneg v w (s - 1) hsolve i
-  have hsm : (s - 1) + 1 = s := by omega
-  rw [hsm, matPow_strictBlockLower_eq_zero s b M] at hres
-  simpa using hres
 
 end SStep.CASGD

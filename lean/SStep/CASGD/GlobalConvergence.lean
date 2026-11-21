@@ -19,13 +19,11 @@ bound on the perturbation.
 * `IsExpectation`: the abstract expectation interface of the stochastic
   statements.
 * `geom_sum_step`: `∑_{k<m+1} qᵏ = q ∑_{k<m} qᵏ + 1`.
-* `perturbed_geom_recursion`: `r_{h+1} ≤ q r_h + C` implies
+* `perturbed_geom_recursion_upto`: `r_{h+1} ≤ q r_h + C` for `h < M` implies
   `r_M ≤ q^M r_0 + (∑_{k<M} qᵏ) C`.
-* `global_convergence`: for `0 ≤ q < 1`,
+* `global_convergence_upto`: for `0 ≤ q < 1`,
   `r_M ≤ q^M r_0 + (1 - q^M)/(1 - q) C`. With `q = ω` this is the form of
   Eq. (15), since `C/(1 - ω) = R_χ²`.
-* `perturbed_geom_recursion_upto`, `global_convergence_upto`: the same with the
-  recursion assumed only for `h < M`.
 -/
 
 open scoped BigOperators
@@ -55,22 +53,6 @@ theorem geom_sum_step (q : ℝ) (m : ℕ) :
   rw [pow_succ]
   ring
 
-/-- **Perturbed geometric recursion.** If `r_{h+1} ≤ q r_h + C` for all `h`
-with `q ≥ 0`, then `r_M ≤ q^M r_0 + (∑_{k<M} qᵏ) C`. -/
-theorem perturbed_geom_recursion (r : ℕ → ℝ) (q C : ℝ) (hq : 0 ≤ q)
-    (hrec : ∀ h, r (h + 1) ≤ q * r h + C) :
-    ∀ M, r M ≤ q ^ M * r 0 + (∑ k ∈ Finset.range M, q ^ k) * C := by
-  intro M
-  induction M with
-  | zero => simp
-  | succ M ih =>
-      calc
-        r (M + 1) ≤ q * r M + C := hrec M
-        _ ≤ q * (q ^ M * r 0 + (∑ k ∈ Finset.range M, q ^ k) * C) + C :=
-              add_le_add (mul_le_mul_of_nonneg_left ih hq) le_rfl
-        _ = q ^ (M + 1) * r 0 + (∑ k ∈ Finset.range (M + 1), q ^ k) * C := by
-              rw [geom_sum_step]; ring
-
 /-- Perturbed geometric recursion over a finite horizon: the inequality
 `r_{h+1} ≤ q r_h + C` is assumed only for `h < M`. -/
 theorem perturbed_geom_recursion_upto (r : ℕ → ℝ) (q C : ℝ) (hq : 0 ≤ q) :
@@ -91,23 +73,6 @@ theorem perturbed_geom_recursion_upto (r : ℕ → ℝ) (q C : ℝ) (hq : 0 ≤ 
               add_le_add (mul_le_mul_of_nonneg_left ihM hq) le_rfl
         _ = q ^ (M + 1) * r 0 + (∑ k ∈ Finset.range (M + 1), q ^ k) * C := by
               rw [geom_sum_step]; ring
-
-/-- **Closed form of the perturbed recursion** (scalar form of Eq. (15)).
-If `r_{h+1} ≤ q r_h + C` for all `h` and `0 ≤ q < 1`, then
-
-  `r_M ≤ q^M r_0 + (1 - q^M)/(1 - q) C`. -/
-theorem global_convergence (r : ℕ → ℝ) (q C : ℝ) (hq0 : 0 ≤ q) (hq1 : q < 1)
-    (hrec : ∀ h, r (h + 1) ≤ q * r h + C) (M : ℕ) :
-    r M ≤ q ^ M * r 0 + (1 - q ^ M) / (1 - q) * C := by
-  have hbase := perturbed_geom_recursion r q C hq0 hrec M
-  have hgeom : (∑ k ∈ Finset.range M, q ^ k) = (1 - q ^ M) / (1 - q) := by
-    have h1 : q ≠ 1 := ne_of_lt hq1
-    have h2 : q - 1 ≠ 0 := by intro h; apply h1; linarith
-    have h3 : (1 : ℝ) - q ≠ 0 := by intro h; apply h1; linarith
-    rw [geom_sum_eq h1]
-    field_simp
-    ring
-  rwa [hgeom] at hbase
 
 /-- Closed form of the perturbed recursion over a finite horizon: the
 inequality `r_{h+1} ≤ q r_h + C` is assumed only for `h < M`. -/

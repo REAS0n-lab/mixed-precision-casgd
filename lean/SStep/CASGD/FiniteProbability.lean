@@ -15,20 +15,17 @@ The expectation is the uniform average over all paths. The conditional
 expectation at level `k` keeps the first `k` draws and averages uniformly over
 the remaining `T - k`. With `Row` the type of mini-batches (`b` row indices)
 and `T = M s`, level `h s + t` is the information available before inner step
-`t` of outer iteration `h`, which is the level used in
-`casgd_paper_global_finite_horizon`.
+`t` of outer iteration `h`.
 
 Main results:
 
 * `samplePathIsExpectation`, `samplePathIsConditionalExpectation`: the two
   interfaces hold for this model.
-* `casgd_paper_global_finite_horizon_sample_paths`: the convergence bound of
-  Theorem 5.8 stated for this model.
 
-The module shows that the expectation interfaces are satisfiable. The
-hypotheses of the convergence theorem on the iteration (`hsgdLaw`, `hstrong`,
-`hsmooth`, `hunbiased`, `hvar`) remain hypotheses here; `SamplingModel`
-derives them for mini-batch SGD on this model. All sums are finite, so the
+The module shows that the expectation interfaces are satisfiable.
+`SamplingModel` derives the conditions on conditional expectations of
+`casgd_paper_global_finite_horizon_of_optimization_model` for mini-batch SGD
+on this model. All sums are finite, so the
 measure-theoretic conditional expectation of Mathlib is not used.
 -/
 
@@ -257,88 +254,5 @@ theorem samplePathIsConditionalExpectation (T : ℕ) (Row : Type)
   finiteSplitIsConditionalExpectation
     (fun k => SamplePrefix T Row k) (fun k => SampleSuffix T Row k)
     (samplePathSplit T Row)
-
-/-- The convergence bound of Theorem 5.8 for sample paths:
-`casgd_paper_global_finite_horizon` with the uniform average over `T` draws as
-the expectation and conditioning on the first `h * s + t` draws at inner step
-`t` of outer iteration `h`. The hypotheses on the iteration are those of
-`casgd_paper_global_finite_horizon` and are not derived here. -/
-theorem casgd_paper_global_finite_horizon_sample_paths
-    {Row : Type} [Fintype Row] [Nonempty Row] {nloc : ℕ} (T : ℕ)
-    (s M batch : ℕ) (η μ σg2 χ ρ LF : ℝ)
-    (hη : 0 < η) (hμ : 0 < μ) (hbatch : 0 < batch)
-    (ha1 : 0 ≤ 1 - μ * η)
-    (hχ : 0 < χ) (hρ0 : 0 ≤ ρ) (hLF0 : 0 ≤ LF)
-    (hq1 : (1 + χ) * (1 - μ * η) ^ s < 1)
-    (F : (Fin nloc → ℝ) → ℝ)
-    (xhat : ℕ → SamplePath T Row → Fin nloc → ℝ)
-    (x0 xstar : Fin nloc → ℝ)
-    (step : ℕ → ℕ → (SamplePath T Row → Fin nloc → ℝ) → SamplePath T Row → Fin nloc → ℝ)
-    (grad : ℕ → ℕ → (SamplePath T Row → Fin nloc → ℝ) → SamplePath T Row → Fin nloc → ℝ)
-    (noise : ℕ → ℕ → (SamplePath T Row → Fin nloc → ℝ) →
-      SamplePath T Row → SamplePath T Row → Fin nloc → ℝ)
-    (e : ℕ → SamplePath T Row → Fin nloc → ℝ)
-    (hinit : ∀ ω, xhat 0 ω = x0)
-    (hstep : ∀ h, h < M → ∀ ω,
-      xhat (h + 1) ω =
-        fun i => stochasticBlockState (step h) s (xhat h) ω i + e h ω i)
-    (hsgdLaw : ∀ h, h < M → ∀ t, t < s → ∀ ω0,
-      samplePathConditionalExpectation T Row (h * s + t)
-          (fun ω => vecNorm2
-            (fun i =>
-              stochasticBlockState (step h) (t + 1) (xhat h) ω i - xstar i) ^ 2)
-          ω0 =
-        samplePathConditionalExpectation T Row (h * s + t)
-          (fun ω => vecNorm2
-            (fun i =>
-              stochasticBlockState (step h) t (xhat h) ω0 i
-                - η *
-                    (grad h t (stochasticBlockState (step h) t (xhat h)) ω0 i
-                      + noise h t (stochasticBlockState (step h) t (xhat h))
-                          ω0 ω i)
-                - xstar i) ^ 2)
-          ω0)
-    (hstrong : ∀ h, h < M → ∀ t, t < s → ∀ ω0,
-      μ * vecNorm2
-          (fun i =>
-            stochasticBlockState (step h) t (xhat h) ω0 i - xstar i) ^ 2 ≤
-        ∑ i : Fin nloc,
-          grad h t (stochasticBlockState (step h) t (xhat h)) ω0 i *
-            (stochasticBlockState (step h) t (xhat h) ω0 i - xstar i))
-    (hsmooth : ∀ h, h < M → ∀ t, t < s → ∀ ω0,
-      η * vecNorm2
-          (grad h t (stochasticBlockState (step h) t (xhat h)) ω0) ^ 2 ≤
-        ∑ i : Fin nloc,
-          grad h t (stochasticBlockState (step h) t (xhat h)) ω0 i *
-            (stochasticBlockState (step h) t (xhat h) ω0 i - xstar i))
-    (hunbiased : ∀ h, h < M → ∀ t, t < s → ∀ ω0 i,
-      samplePathConditionalExpectation T Row (h * s + t)
-          (fun ω =>
-            noise h t (stochasticBlockState (step h) t (xhat h)) ω0 ω i)
-          ω0 = 0)
-    (hvar : ∀ h, h < M → ∀ t, t < s → ∀ ω0,
-      samplePathConditionalExpectation T Row (h * s + t)
-          (fun ω =>
-            vecNorm2
-              (noise h t (stochasticBlockState (step h) t (xhat h)) ω0 ω) ^ 2)
-          ω0 ≤ σg2 / batch)
-    (herr : ∀ h, h < M → ∀ ω, vecNorm2 (e h ω) ≤ ρ)
-    (hloss : ∀ ω,
-      F (xhat M ω) - F xstar ≤
-        (LF / 2) * vecNorm2 (fun i => xhat M ω i - xstar i) ^ 2) :
-    expectedSqDist (samplePathExpectation T Row) xhat xstar M ≤
-        paperGlobalDistanceBound x0 xstar μ η σg2 χ ρ batch s M
-      ∧
-    (expectedLossGap (samplePathExpectation T Row) F xhat xstar M ≤
-        (LF / 2) * expectedSqDist (samplePathExpectation T Row) xhat xstar M
-      ∧
-    expectedLossGap (samplePathExpectation T Row) F xhat xstar M ≤
-        (LF / 2) * paperGlobalDistanceBound x0 xstar μ η σg2 χ ρ batch s M) :=
-  casgd_paper_global_finite_horizon
-    (samplePathExpectation T Row) (samplePathIsExpectation T Row)
-    (samplePathConditionalExpectation T Row) (samplePathIsConditionalExpectation T Row)
-    s M batch η μ σg2 χ ρ LF hη hμ hbatch ha1 hχ hρ0 hLF0 hq1
-    F xhat x0 xstar step grad noise e
-    hinit hstep hsgdLaw hstrong hsmooth hunbiased hvar herr hloss
 
 end SStep.CASGD

@@ -11,7 +11,7 @@ in Theorem 5.6. This module proves the explicit values that Section 3.2 and
 Assumption 5.3 state for kernels whose arithmetic satisfies the rounding model
 `fl(x op y) = (x op y)(1 + ϑ)`, `|ϑ| ≤ u`.
 
-* `gamma_eq_gammaQ`, `fl_dotProduct_error_gammaQ`: Eq. (1). One output entry of
+* `fl_dotProduct_error_gammaQ`: Eq. (1). One output entry of
   a single-format GEMV or GEMM with a length-`q` reduction satisfies Eq. (2)
   with `φ = γ_q^{(u)}`.
 * `convertedKernel_error`, `fl_dotProduct_converted_error`: Eq. (3). With `c`
@@ -37,10 +37,6 @@ open scoped BigOperators
 namespace SStep.CASGD
 
 /-! ## Single-format kernel (Eq. (1), Eq. (2)) -/
-
-/-- The factor `gamma fp q` of the floating-point library is `γ_q^{(u)}` of
-Eq. (1) with `u = fp.u`. -/
-theorem gamma_eq_gammaQ (fp : FPModel) (q : ℕ) : gamma fp q = gammaQ q fp.u := rfl
 
 /-- **Length-`q` inner product** (Eq. (1)).
 

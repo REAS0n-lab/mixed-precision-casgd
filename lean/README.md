@@ -71,7 +71,7 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
 | `local_error_of_kernel_bounds` (`LocalTheorem`) | Assembly, Eq. (22) | Theorem 5.6 from the conclusions of Lemma A.1(i), (ii), (iii), (v) |
 | `LocalBudget.ρblock_sub_firstOrderSum_nonneg` (`FirstOrder`) | Eq. (12): rho_block = sum of the nine rows + a nonnegative remainder | Same statement, for first-order kernel factors bounded by the kernel factors |
 | `OuterIteration.uniform_precision_local_error` (`MixedPrecisionTheorem`), `LocalBudget.firstOrderSum_le_grouped` (`FirstOrder`) | Corollary 5.7, Eq. (13), (14) | Same statement; as in the paper, the grouped sum bounds only the first-order part |
-| `rectOpNorm2_Y_le_rectOpNorm2_abs_Y`, `rectOpNorm2_abs_le_frobNormRect`, `frobNormRect_le_sqrt_card_of_row_norm_le`, `frobNormRect_gram_le_card`, `frobNormRect_strictBlockLower_gram_le_card` (`Norms`) | Assumption 5.1 and \|\|Y\|\|_2 <= beta_Y <= \|\|Y\|\|_F <= sqrt(sb) | Same statements |
+| `rectOpNorm2_Y_le_rectOpNorm2_abs_Y`, `OuterIteration.rectOpNorm2_abs_Y_le_sqrt`, `rectOpNorm2_abs_le_frobNormRect`, `frobNormRect_le_sqrt_card_of_row_norm_le`, `rectOpNorm2_le_sqrt_card_of_row_norm_le`, `frobNormRect_gram_le_card`, `frobNormRect_strictBlockLower_gram_le_card` (`Norms`) | Assumption 5.1 and \|\|Y\|\|_2 <= beta_Y <= \|\|Y\|\|_F <= sqrt(sb) | Same statements |
 | `matPow_strictBlockLower_eq_zero` (`Nilpotent`), `strictBlockLower` (`BlockStructure`), `master_decomposition_rect` (`LocalError`) | Nilpotency, G_L and H_L, 2-norm of Eq. (22) | Steps of the proof |
 
 ## Rounding model (Section 3.2, Assumption 5.3, Appendix A.2)
@@ -85,8 +85,9 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
 | `leastSquaresResidual_lipschitz`, `leastSquaresResidual_abs_le` (`Losses`) | Assumption 5.2 for linear regression | Same statements, with one margin bound in the role of max{R, z_max} |
 | `logisticResidual_lipschitz_binary`, `logisticResidual_abs_le_one_binary` (`Losses`) | Assumption 5.2 for logistic regression | Same statements |
 | `leastSquaresRoundedResidual_error_le` (`Losses`), `leastSquaresConvertedResidual_error_le` (`ResidualKernel`) | Lemma A.3(i) | Same statements, without and with a conversion |
-| `logisticKernelResidual_error_le` (`ResidualKernel`) | Lemma A.3(ii), Eq. (23) | Same bound, with the additional hypothesis u <= 1/3 (see below) |
+| `logisticKernelResidual_error_le`, `logisticResidual_eq_one_sub_inv` (`ResidualKernel`) | Lemma A.3(ii), Eq. (23) | Same bound, with the additional hypothesis u <= 1/3 (see below); the second lemma identifies the kernel's expression with the residual |
 | `logisticStoredKernelResidual_error_le` (`ResidualKernel`) | Lemma A.3(iii) | Same bound, with u <= 1/3 |
+| `leastSquaresConvertedResidual_error_le_Ddelta`, `logisticKernelResidual_error_le_Ddelta`, `logisticStoredKernelResidual_error_le_Ddelta` (`ResidualKernel`) | The values of C_delta in Lemma A.3 | The bounds in the form C_delta u_sigma D_delta of Assumption 5.2 |
 
 Lemma A.3 is stated in the paper for an IEEE format. Its proof uses
 pi^ <= (1 + u)/(1 - u) < 2, which holds for u < 1/3 and therefore for every
@@ -101,7 +102,7 @@ formal statements carry the hypothesis u <= 1/3.
 | `casgd_glm_finite_horizon_mixed_precision` (`GLMConvergence`) | Theorem 5.8 with rho bounding rho_block of Theorem 5.6 | Same conclusions for the GLM objective, with L_sigma in place of L_F; hypotheses listed below |
 | `casgd_glm_finite_horizon_of_block_error` (`GLMConvergence`) | Theorem 5.8 | The same with the per-block error bound \|\|x^(s) computed - x^(s) exact\|\|_2 <= rho as a hypothesis |
 | `casgd_paper_global_finite_horizon_uniform_sampling` (`SamplingModel`) | Theorem 5.8 | Same conclusions for an abstract objective and stochastic gradient with constant L_F; first-order conditions and single-draw moment conditions are hypotheses |
-| `casgd_paper_global_finite_horizon_of_optimization_model` (`OptimizationModel`), `casgd_paper_global_finite_horizon` (`GlobalTheorem`) | Theorem 5.8 | The same over the abstract expectation interfaces |
+| `casgd_paper_global_finite_horizon_of_optimization_model` (`OptimizationModel`) | Theorem 5.8 | The same over the abstract expectation interfaces |
 | `glmGradient_lipschitz_of_row_norm_le`, `glm_firstOrderSmooth_of_row_norm_le` (`GLMSmoothness`) | L_F <= L_sigma from Assumptions 5.1 and 5.2 (Appendix A.4) | Same statement |
 | `firstOrderSmooth_of_lipschitz_gradient`, `descent_of_lipschitz_deriv` (`GLMSmoothness`) | Smoothness inequality used in Appendix A.4 | Derived from a Lipschitz gradient |
 | `firstOrderStronglyConvexOn_of_strongly_convex` (`GLMSmoothness`) | Strong convexity inequality used in Appendix A.4 | Derived from the definition of strong convexity on X_R |
@@ -113,7 +114,7 @@ formal statements carry the hypothesis u <= 1/3.
 | `inner_grad_ge_of_strongly_convex`, `grad_sq_le_of_smooth`, `gradient_step_contract_of_optimization_model`, `loss_gap_le_of_smooth` (`OptimizationModel`) | One-step inequalities and the final-loss bound of Appendix A.4 | Same inequalities |
 | `samplePathConditionalExpectation_adapted_draw` (`SamplingModel`) | Fresh samples independent of the previous iterates | Conditional expectation of a function of the current iterate and the next draw is the average over that draw |
 | `paperGlobalDistanceBound`, `paperVarianceNeighborhood` (`GlobalTheorem`) | Right-hand side of Eq. (15), nu_s | Same expressions |
-| `expected_block_contraction_of_conditional_step_vec_upto` (`GlobalTheorem`), `young_sq_vec` (`Assembly`), `global_convergence` (`GlobalConvergence`) | Eq. (24), Young's inequality, unrolling to Eq. (15) | Steps of the proof |
+| `expected_block_contraction_of_conditional_step_vec_upto` (`GlobalTheorem`), `young_sq_vec` (`Assembly`), `global_convergence_upto` (`GlobalConvergence`) | Eq. (24), Young's inequality, unrolling to Eq. (15) | Steps of the proof |
 
 Hypotheses of `casgd_glm_finite_horizon_mixed_precision`:
 

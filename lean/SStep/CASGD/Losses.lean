@@ -20,33 +20,11 @@ file proves these properties for the two losses that satisfy Assumption 5.2.
 
 `ResidualKernel` proves Lemma A.3 for the residual kernels, including the
 logistic kernel of Eq. (23).
-
-`ResidualLipschitzModel` and `ResidualOperatingModel` bundle a residual with
-these constants.
 -/
 
 namespace SStep.CASGD
 
 open LeanFpAnalysis.FP
-
-/-- A componentwise residual function together with a constant `L_σ ≥ 0` and a
-proof that each component is `L_σ`-Lipschitz in the margin (the Lipschitz
-condition of Assumption 5.2). -/
-structure ResidualLipschitzModel (n : ℕ) where
-  resid : Fin n → ℝ → ℝ
-  Lsigma : ℝ
-  Lsigma_nonneg : 0 ≤ Lsigma
-  lipschitz : ∀ i z z', |resid i z - resid i z'| ≤ Lsigma * |z - z'|
-
-/-- A `ResidualLipschitzModel` together with a constant `D_δ ≥ 0`, a set of
-admissible margins `marginOK`, and a proof that `|δ| ≤ D_δ` on that set (the
-bound `|δ| ≤ D_δ` of Assumption 5.2). The rounding bound of the residual kernel
-is not part of the structure. -/
-structure ResidualOperatingModel (n : ℕ) extends ResidualLipschitzModel n where
-  Ddelta : ℝ
-  Ddelta_nonneg : 0 ≤ Ddelta
-  marginOK : Fin n → ℝ → Prop
-  bounded : ∀ i r, marginOK i r → |resid i r| ≤ Ddelta
 
 /-! ## Linear regression -/
 
@@ -66,13 +44,6 @@ theorem leastSquaresResidual_lipschitz (y : ℝ) :
   dsimp [leastSquaresResidual]
   rw [show y - r - (y - r') = r' - r by ring]
   simp [abs_sub_comm]
-
-/-- Componentwise form of `leastSquaresResidual_lipschitz` for a vector of
-labels. -/
-theorem leastSquaresResidual_family_lipschitz {n : ℕ} (y : Fin n → ℝ) :
-    ∀ i r r',
-      |leastSquaresResidual (y i) r - leastSquaresResidual (y i) r'| ≤ 1 * |r - r'| :=
-  fun i => leastSquaresResidual_lipschitz (y i)
 
 /-- One rounded subtraction gives `|fl(δ) - δ| ≤ u |δ|` (Lemma A.3(i)). The
 operands `y` and `r` enter the subtraction without conversion, which is the
@@ -103,90 +74,11 @@ theorem leastSquaresRoundedResidual_error_le_Ddelta (fp : FPModel) (y r Ddelta :
     _ ≤ fp.u * Ddelta := mul_le_mul_of_nonneg_left hres fp.u_nonneg
     _ = 1 * fp.u * Ddelta := by ring
 
-/-- Vector form. If `e_resid` is the error of the rounded subtraction in each
-component (`hround`) and every exact residual is bounded by `D_δ`, then
-`|e_resid i| ≤ 1 * u * D_δ` for all `i`. This is the componentwise bound of
-Assumption 5.2 with `C_δ = 1`. -/
-theorem leastSquaresResidual_rounding_error_bound {n : ℕ} (fp : FPModel)
-    (y z e_resid : Fin n → ℝ) (Ddelta : ℝ)
-    (hround : ∀ i, e_resid i =
-      leastSquaresRoundedResidual fp (y i) (z i) - leastSquaresResidual (y i) (z i))
-    (hres : ∀ i, |leastSquaresResidual (y i) (z i)| ≤ Ddelta) :
-    ∀ i, |e_resid i| ≤ 1 * fp.u * Ddelta := by
-  intro i
-  rw [hround i]
-  exact leastSquaresRoundedResidual_error_le_Ddelta fp (y i) (z i) Ddelta (hres i)
-
-/-- The linear-regression residual as a `ResidualLipschitzModel` with
-`L_σ = 1`. -/
-def leastSquaresResidualModel {n : ℕ} (y : Fin n → ℝ) :
-    ResidualLipschitzModel n where
-  resid := fun i r => leastSquaresResidual (y i) r
-  Lsigma := 1
-  Lsigma_nonneg := by norm_num
-  lipschitz := leastSquaresResidual_family_lipschitz y
-
 /-- If `|r| ≤ R`, then `|y - r| ≤ |y| + R`. -/
 theorem leastSquaresResidual_abs_le (y r R : ℝ) (hr : |r| ≤ R) :
     |leastSquaresResidual y r| ≤ |y| + R := by
   dsimp [leastSquaresResidual]
   exact le_trans (abs_sub y r) (by simpa [add_comm] using add_le_add_right hr |y|)
-
-/-- If `|y_i| ≤ Ymax` for all `i` and `|r| ≤ R`, then `|y_i - r| ≤ Ymax + R`.
-Assumption 5.2 states this constant as `D_δ = max|y_i| + max{R, z_max}`; the
-variable `R` here is a bound on the margin and plays the role of
-`max{R, z_max}`. -/
-theorem leastSquaresResidual_family_abs_le {n : ℕ} (y : Fin n → ℝ)
-    (Ymax R : ℝ) (hy : ∀ i, |y i| ≤ Ymax) :
-    ∀ i r, |r| ≤ R → |leastSquaresResidual (y i) r| ≤ Ymax + R := by
-  intro i r hr
-  calc
-    |leastSquaresResidual (y i) r| ≤ |y i| + R :=
-      leastSquaresResidual_abs_le (y i) r R hr
-    _ ≤ Ymax + R := by linarith [hy i]
-
-/-- Rounding error of the linear-regression residual for labels `|y_i| ≤ Ymax`
-and margins `|z_i| ≤ R`: `|e_resid i| ≤ 1 * u * (Ymax + R)`, that is,
-`C_δ = 1` and `D_δ = Ymax + R`. -/
-theorem leastSquaresResidual_rounding_error_bound_operating {n : ℕ} (fp : FPModel)
-    (y z e_resid : Fin n → ℝ) (Ymax R : ℝ)
-    (hy : ∀ i, |y i| ≤ Ymax) (hz : ∀ i, |z i| ≤ R)
-    (hround : ∀ i, e_resid i =
-      leastSquaresRoundedResidual fp (y i) (z i) - leastSquaresResidual (y i) (z i)) :
-    ∀ i, |e_resid i| ≤ 1 * fp.u * (Ymax + R) :=
-  leastSquaresResidual_rounding_error_bound fp y z e_resid (Ymax + R) hround
-    (fun i => leastSquaresResidual_family_abs_le y Ymax R hy i (z i) (hz i))
-
-/-- The linear-regression residual as a `ResidualOperatingModel` with
-`D_δ = Ymax + R` on the margins `|r| ≤ R`. -/
-def leastSquaresResidualOperatingModel {n : ℕ} (y : Fin n → ℝ)
-    (Ymax R : ℝ) (hYmax0 : 0 ≤ Ymax) (hR0 : 0 ≤ R)
-    (hy : ∀ i, |y i| ≤ Ymax) : ResidualOperatingModel n where
-  toResidualLipschitzModel := leastSquaresResidualModel y
-  Ddelta := Ymax + R
-  Ddelta_nonneg := add_nonneg hYmax0 hR0
-  marginOK := fun _ r => |r| ≤ R
-  bounded := leastSquaresResidual_family_abs_le y Ymax R hy
-
-/-- Alias of `leastSquaresResidual` under the paper's name for the loss. -/
-def linearRegressionResidual := leastSquaresResidual
-
-/-- Restatement of `leastSquaresResidual_lipschitz` for
-`linearRegressionResidual`. -/
-theorem linearRegressionResidual_lipschitz (y : ℝ) :
-    ∀ r r', |linearRegressionResidual y r - linearRegressionResidual y r'| ≤ 1 * |r - r'| :=
-  leastSquaresResidual_lipschitz y
-
-/-- Alias of `leastSquaresResidualModel`. -/
-def linearRegressionResidualModel {n : ℕ} (y : Fin n → ℝ) :
-    ResidualLipschitzModel n :=
-  leastSquaresResidualModel y
-
-/-- Alias of `leastSquaresResidualOperatingModel`. -/
-def linearRegressionResidualOperatingModel {n : ℕ} (y : Fin n → ℝ)
-    (Ymax R : ℝ) (hYmax0 : 0 ≤ Ymax) (hR0 : 0 ≤ R)
-    (hy : ∀ i, |y i| ≤ Ymax) : ResidualOperatingModel n :=
-  leastSquaresResidualOperatingModel y Ymax R hYmax0 hR0 hy
 
 /-! ## Logistic regression -/
 
@@ -275,58 +167,5 @@ theorem logisticResidual_abs_le_one_binary (y : ℝ) (hy : y = -1 ∨ y = 1) (r 
   have hyabs : |y| ≤ 1 := by
     rcases hy with hy | hy <;> simp [hy]
   exact logisticResidual_abs_le_one y hyabs r
-
-/-- Componentwise form of `logisticResidual_lipschitz` for labels with
-`|y_i| ≤ 1`. -/
-theorem logisticResidual_family_lipschitz {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ i, |y i| ≤ 1) :
-    ∀ i r r',
-      |logisticResidual (y i) r - logisticResidual (y i) r'| ≤
-        (1 / 4 : ℝ) * |r - r'| :=
-  fun i => logisticResidual_lipschitz (y i) (hy i)
-
-/-- Componentwise form of `logisticResidual_lipschitz_binary` for labels
-`y_i ∈ {-1, +1}`. -/
-theorem logisticResidual_family_lipschitz_binary {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ i, y i = -1 ∨ y i = 1) :
-    ∀ i r r',
-      |logisticResidual (y i) r - logisticResidual (y i) r'| ≤
-        (1 / 4 : ℝ) * |r - r'| :=
-  fun i => logisticResidual_lipschitz_binary (y i) (hy i)
-
-/-- The logistic residual as a `ResidualLipschitzModel` with `L_σ = 1/4`, for
-labels with `|y_i| ≤ 1`. -/
-noncomputable def logisticResidualModel {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ i, |y i| ≤ 1) : ResidualLipschitzModel n where
-  resid := fun i r => logisticResidual (y i) r
-  Lsigma := 1 / 4
-  Lsigma_nonneg := by norm_num
-  lipschitz := logisticResidual_family_lipschitz y hy
-
-/-- The logistic residual as a `ResidualOperatingModel` with `D_δ = 1` on all
-margins, for labels with `|y_i| ≤ 1`. -/
-noncomputable def logisticResidualOperatingModel {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ i, |y i| ≤ 1) : ResidualOperatingModel n where
-  toResidualLipschitzModel := logisticResidualModel y hy
-  Ddelta := 1
-  Ddelta_nonneg := by norm_num
-  marginOK := fun _ _ => True
-  bounded := by
-    intro i r _
-    exact logisticResidual_abs_le_one (y i) (hy i) r
-
-/-- The logistic residual as a `ResidualLipschitzModel` with `L_σ = 1/4`, for
-labels `y_i ∈ {-1, +1}`. -/
-noncomputable def logisticBinaryResidualModel {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ i, y i = -1 ∨ y i = 1) : ResidualLipschitzModel n :=
-  logisticResidualModel y (fun i => by
-    rcases hy i with hi | hi <;> simp [hi])
-
-/-- The logistic residual as a `ResidualOperatingModel` with `D_δ = 1` on all
-margins, for labels `y_i ∈ {-1, +1}`. -/
-noncomputable def logisticBinaryResidualOperatingModel {n : ℕ} (y : Fin n → ℝ)
-    (hy : ∀ i, y i = -1 ∨ y i = 1) : ResidualOperatingModel n :=
-  logisticResidualOperatingModel y (fun i => by
-    rcases hy i with hi | hi <;> simp [hi])
 
 end SStep.CASGD

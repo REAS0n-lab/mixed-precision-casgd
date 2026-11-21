@@ -155,6 +155,43 @@ def ψc (s b : ℕ) : ℝ := R.corr.aG + R.corr.ac * (((s - 1) * b : ℕ) : ℝ)
 
 end KernelParams
 
+namespace KernelParams.Nonneg
+
+variable {R : KernelParams} (hR : R.Nonneg)
+include hR
+
+/-- `θ_r ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
+theorem θr_nonneg : 0 ≤ R.θr := by
+  have h : 1 ≤ (1 + R.uA) * (1 + R.φr) * (1 + R.κr) :=
+    one_le_mul_of_one_le_of_one_le
+      (one_le_mul_of_one_le_of_one_le (by linarith [hR.uA]) (by linarith [hR.φr]))
+      (by linarith [hR.κr])
+  unfold KernelParams.θr
+  linarith
+
+/-- `θ_G ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
+theorem θG_nonneg : 0 ≤ R.θG := by
+  have h : 1 ≤ (1 + R.uA) ^ 2 * (1 + R.φG) * (1 + R.κG) :=
+    one_le_mul_of_one_le_of_one_le
+      (one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by linarith [hR.uA]))
+        (by linarith [hR.φG]))
+      (by linarith [hR.κG])
+  unfold KernelParams.θG
+  linarith
+
+/-- `θ_g ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
+theorem θg_nonneg : 0 ≤ R.θg := by
+  have h : 1 ≤ (1 + R.uA) * (1 + R.φg) :=
+    one_le_mul_of_one_le_of_one_le (by linarith [hR.uA]) (by linarith [hR.φg])
+  unfold KernelParams.θg
+  linarith
+
+/-- `ψ_c ≥ 0` (Eq. (8)) for nonnegative coefficients. -/
+theorem ψc_nonneg (s b : ℕ) : 0 ≤ R.ψc s b :=
+  add_nonneg hR.aG (mul_nonneg hR.ac (Nat.cast_nonneg _))
+
+end KernelParams.Nonneg
+
 /-! ## Budgets of Eq. (9), coefficients of Eq. (10), and `ρ_block` of Eq. (11) -/
 
 /-- The scalars that determine the bound of Theorem 5.6: the symbolic
@@ -323,6 +360,11 @@ def Ytd : Fin n → ℝ := fun k => ∑ i : Fin (s * b), D.Y i k * D.d i
 /-- `Ĝ_L`, the strict block lower triangular part of the AllReduced Gram
 matrix. -/
 def Ghat_L : Fin (s * b) → Fin (s * b) → ℝ := strictBlockLower b D.Ghat
+
+/-- `|G_L| ≤ H_L` entrywise. -/
+theorem abs_G_L_le (i j : Fin (s * b)) : |D.G_L i j| ≤ D.H_L i j :=
+  strictBlockLower_abs_le_mask b D.G D.H i j
+    ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun _ _ => (abs_mul _ _).le))
 
 /-- Residual-history error `ε = d̂ - d`. -/
 def ε : Fin (s * b) → ℝ := fun i => D.dhat i - D.d i

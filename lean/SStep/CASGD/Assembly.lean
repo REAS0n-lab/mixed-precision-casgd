@@ -1,31 +1,24 @@
 -- SStep/CASGD/Assembly.lean
 
-import SStep.CASGD.LocalError
 import SStep.CASGD.GlobalConvergence
-import SStep.CASGD.Nilpotent
+import LeanFpAnalysis.FP.Analysis.MatrixAlgebra
 
 /-!
-# Frobenius bound on `K_s` and the contraction steps behind Theorem 5.8
+# The contraction steps behind Theorem 5.8
 
 ## Main results
 
-* `neumann_opNorm2Le_frob`, `strictBlockLower_neumann_resolution_frob`: the
-  Frobenius norm of the finite Neumann sum `S_{s-1}` bounds its operator
-  2-norm, hence `K_s` of Eq. (6), and can be used in its place.
 * `young_sq_vec`: Young's inequality
   `‖x + y‖₂² ≤ (1 + χ) ‖x‖₂² + (1 + χ⁻¹) ‖y‖₂²`.
-* `casgd_global_convergence_vec`: a deterministic form of the bound Eq. (15).
 * `gradient_step_contract_of_strong_smooth`,
   `expected_sgd_step_contraction_from_moments`: the one-step contraction of
   mini-batch SGD with factor `1 - μ_F η` and additive term `η² σ_F² / b`.
 * `IsConditionalExpectation` and the `conditional_*` theorems: the same step
   under conditioning, and the tower property.
-* `expected_block_contraction_of_step_vec`,
-  `expected_block_contraction_of_conditional_step_vec`: composition over the
-  `s` inner steps of a block, as in Eq. (24).
-  `paper_nu_s_eq_geometric_variance` gives the closed form of `ν_s`.
-* `casgd_global_convergence_expected_vec`: the expected-distance bound Eq. (15)
-  from a block contraction and a second-moment bound on the perturbation.
+* `paper_nu_s_eq_geometric_variance`: the closed form of `ν_s`.
+* `casgd_global_convergence_expected_vec_finite_horizon`: the expected-distance
+  bound Eq. (15) from a block contraction and a second-moment bound on the
+  perturbation, for the blocks `h < M`.
 * `expected_loss_gap_le_of_sqdist`: the final-loss bound of Theorem 5.8.
 
 `GlobalTheorem.lean` combines these results into the statement that corresponds
@@ -38,29 +31,7 @@ open scoped BigOperators
 
 namespace SStep.CASGD
 
-/-! ## Frobenius bound on `K_s` -/
-
-/-- The Frobenius norm of the Neumann partial sum `S_N = ∑_{k≤N} M^k` bounds
-its operator 2-norm. -/
-theorem neumann_opNorm2Le_frob (n N : ℕ) (M : Fin n → Fin n → ℝ) :
-    opNorm2Le (neumannSum n M N) (frobNorm (neumannSum n M N)) :=
-  opNorm2Le_of_frobNorm_self _
-
-/-- Resolution in the 2-norm with the Frobenius norm of `S_{s-1}` as the
-amplification constant: for a nonnegative strict block lower triangular `L`,
-`(I - L) w = v` implies `‖w‖₂ ≤ ‖S_{s-1}‖_F ‖v‖₂`. For `L = L_σ α |G_L|`,
-`‖S_{s-1}‖_F` is a computable upper bound on `K_s` of Eq. (6). -/
-theorem strictBlockLower_neumann_resolution_frob (s b : ℕ) (hs : 0 < s)
-    (M : Fin (s * b) → Fin (s * b) → ℝ) (hM : ∀ i j, 0 ≤ M i j)
-    (v w : Fin (s * b) → ℝ)
-    (hsolve : ∀ i, w i - ∑ j : Fin (s * b), strictBlockLower b M i j * w j = v i) :
-    vecNorm2 w ≤
-      frobNorm (neumannSum (s * b) (strictBlockLower b M) (s - 1)) * vecNorm2 v :=
-  strictBlockLower_neumann_resolution_norm s b hs M hM v w
-    (frobNorm (neumannSum (s * b) (strictBlockLower b M) (s - 1)))
-    (neumann_opNorm2Le_frob _ _ _) hsolve
-
-/-! ## Deterministic perturbed recursion in the 2-norm -/
+/-! ## Young's inequality -/
 
 /-- Young's inequality in the 2-norm with parameter `χ > 0`:
 `‖x + y‖₂² ≤ (1 + χ) ‖x‖₂² + (1 + χ⁻¹) ‖y‖₂²`. Appendix A.4 applies it to
@@ -86,108 +57,6 @@ theorem young_sq_vec {n : ℕ} (x y : Fin n → ℝ) (χ : ℝ) (hχ : 0 < χ) :
     linarith [hkey, hnn]
   rw [vecNorm2_sq, vecNorm2_sq, vecNorm2_sq, hexp]
   nlinarith [hcs, hamgm]
-
-/-- **Deterministic form of Eq. (15).**
-
-Let `x̂_{h+1} = Φ_h(x̂_h) + e_h` with `‖e_h‖₂ ≤ ρ`, and suppose every block
-satisfies `‖Φ_h(x̂_h) - x⋆‖₂² ≤ a ‖x̂_h - x⋆‖₂² + ν_s`. If `χ > 0` and
-`ω = (1 + χ) a < 1`, then
-
-  `‖x̂_M - x⋆‖₂² ≤ ω^M ‖x̂_0 - x⋆‖₂² + (1 - ω^M)/(1 - ω) ((1 + χ) ν_s + (1 + χ⁻¹) ρ²)`.
-
-This is Eq. (15) without expectations. The block contraction is a hypothesis
-and holds here for the given trajectory, whereas Theorem 5.8 has it in
-conditional expectation (Eq. (24)). `casgd_global_convergence_expected_vec` is
-the form in expectation. -/
-theorem casgd_global_convergence_vec {n : ℕ}
-    (xhat : ℕ → Fin n → ℝ) (xstar : Fin n → ℝ)
-    (Phi : ℕ → (Fin n → ℝ) → (Fin n → ℝ)) (e : ℕ → Fin n → ℝ)
-    (a νs ρ χ : ℝ) (hχ : 0 < χ) (ha : 0 ≤ a) (hρ : 0 ≤ ρ)
-    (hq1 : (1 + χ) * a < 1)
-    (hstep : ∀ h, xhat (h + 1) = fun i => Phi h (xhat h) i + e h i)
-    (hcontract : ∀ h,
-        vecNorm2 (fun i => Phi h (xhat h) i - xstar i) ^ 2 ≤
-          a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2 + νs)
-    (herr : ∀ h, vecNorm2 (e h) ≤ ρ) (M : ℕ) :
-    vecNorm2 (fun i => xhat M i - xstar i) ^ 2 ≤
-      ((1 + χ) * a) ^ M * vecNorm2 (fun i => xhat 0 i - xstar i) ^ 2
-        + (1 - ((1 + χ) * a) ^ M) / (1 - (1 + χ) * a)
-            * ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by
-  have h1χ : (0 : ℝ) ≤ 1 + χ := by linarith
-  have h1χi : (0 : ℝ) ≤ 1 + χ⁻¹ := by have := inv_pos.mpr hχ; linarith
-  have hq0 : (0 : ℝ) ≤ (1 + χ) * a := mul_nonneg h1χ ha
-  have hrec : ∀ h,
-      vecNorm2 (fun i => xhat (h + 1) i - xstar i) ^ 2 ≤
-        (1 + χ) * a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2
-          + ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by
-    intro h
-    have hxe : (fun i => xhat (h + 1) i - xstar i)
-        = (fun i => (Phi h (xhat h) i - xstar i) + e h i) := by
-      funext i; rw [congrFun (hstep h) i]; ring
-    have hy := young_sq_vec (fun i => Phi h (xhat h) i - xstar i) (e h) χ hχ
-    have he2 : vecNorm2 (e h) ^ 2 ≤ ρ ^ 2 := by
-      nlinarith [herr h, vecNorm2_nonneg (e h), hρ]
-    calc
-      vecNorm2 (fun i => xhat (h + 1) i - xstar i) ^ 2
-          = vecNorm2 (fun i => (Phi h (xhat h) i - xstar i) + e h i) ^ 2 := by rw [hxe]
-      _ ≤ (1 + χ) * vecNorm2 (fun i => Phi h (xhat h) i - xstar i) ^ 2
-            + (1 + χ⁻¹) * vecNorm2 (e h) ^ 2 := hy
-      _ ≤ (1 + χ) * (a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2 + νs)
-            + (1 + χ⁻¹) * ρ ^ 2 :=
-            add_le_add (mul_le_mul_of_nonneg_left (hcontract h) h1χ)
-              (mul_le_mul_of_nonneg_left he2 h1χi)
-      _ = (1 + χ) * a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2
-            + ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by ring
-  exact global_convergence (fun h => vecNorm2 (fun i => xhat h i - xstar i) ^ 2)
-    ((1 + χ) * a) ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) hq0 hq1 hrec M
-
-/-- Version of `casgd_global_convergence_vec` in which the recursion, the block
-contraction, and the perturbation bound are assumed only for the blocks
-`h < M`. -/
-theorem casgd_global_convergence_vec_finite_horizon {n : ℕ}
-    (xhat : ℕ → Fin n → ℝ) (xstar : Fin n → ℝ)
-    (Phi : ℕ → (Fin n → ℝ) → (Fin n → ℝ)) (e : ℕ → Fin n → ℝ)
-    (a νs ρ χ : ℝ) (hχ : 0 < χ) (ha : 0 ≤ a) (hρ : 0 ≤ ρ)
-    (hq1 : (1 + χ) * a < 1) (M : ℕ)
-    (hstep : ∀ h, h < M → xhat (h + 1) = fun i => Phi h (xhat h) i + e h i)
-    (hcontract : ∀ h, h < M →
-        vecNorm2 (fun i => Phi h (xhat h) i - xstar i) ^ 2 ≤
-          a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2 + νs)
-    (herr : ∀ h, h < M → vecNorm2 (e h) ≤ ρ) :
-    vecNorm2 (fun i => xhat M i - xstar i) ^ 2 ≤
-      ((1 + χ) * a) ^ M * vecNorm2 (fun i => xhat 0 i - xstar i) ^ 2
-        + (1 - ((1 + χ) * a) ^ M) / (1 - (1 + χ) * a)
-            * ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by
-  have h1χ : (0 : ℝ) ≤ 1 + χ := by linarith
-  have h1χi : (0 : ℝ) ≤ 1 + χ⁻¹ := by have := inv_pos.mpr hχ; linarith
-  have hq0 : (0 : ℝ) ≤ (1 + χ) * a := mul_nonneg h1χ ha
-  have hrec : ∀ h, h < M →
-      vecNorm2 (fun i => xhat (h + 1) i - xstar i) ^ 2 ≤
-        (1 + χ) * a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2
-          + ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by
-    intro h hh
-    have hxe : (fun i => xhat (h + 1) i - xstar i)
-        = (fun i => (Phi h (xhat h) i - xstar i) + e h i) := by
-      funext i
-      rw [congrFun (hstep h hh) i]
-      ring
-    have hy := young_sq_vec (fun i => Phi h (xhat h) i - xstar i) (e h) χ hχ
-    have he2 : vecNorm2 (e h) ^ 2 ≤ ρ ^ 2 := by
-      nlinarith [herr h hh, vecNorm2_nonneg (e h), hρ]
-    calc
-      vecNorm2 (fun i => xhat (h + 1) i - xstar i) ^ 2
-          = vecNorm2 (fun i => (Phi h (xhat h) i - xstar i) + e h i) ^ 2 := by rw [hxe]
-      _ ≤ (1 + χ) * vecNorm2 (fun i => Phi h (xhat h) i - xstar i) ^ 2
-            + (1 + χ⁻¹) * vecNorm2 (e h) ^ 2 := hy
-      _ ≤ (1 + χ) * (a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2 + νs)
-            + (1 + χ⁻¹) * ρ ^ 2 :=
-            add_le_add (mul_le_mul_of_nonneg_left (hcontract h hh) h1χ)
-              (mul_le_mul_of_nonneg_left he2 h1χi)
-      _ = (1 + χ) * a * vecNorm2 (fun i => xhat h i - xstar i) ^ 2
-            + ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by ring
-  exact global_convergence_upto
-    (fun h => vecNorm2 (fun i => xhat h i - xstar i) ^ 2)
-    ((1 + χ) * a) ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) hq0 hq1 M hrec
 
 /-! ## Expected squared distance -/
 
@@ -407,33 +276,6 @@ theorem conditionalExpectationPointIsExpectation {Ω : Type} {E : (Ω → ℝ) �
     intro c
     exact congrFun (hCE.const k c) ω0
 
-/-- Conditional form of `expected_sgd_step_contraction_from_moments`: the same
-bound for `X ↦ CE k X ω0`, with the cross-term hypothesis `hcross` and the
-second-moment hypothesis `hvar` stated conditionally. -/
-theorem conditional_sgd_step_contraction_from_moments {Ω : Type} {n : ℕ}
-    {E : (Ω → ℝ) → ℝ} (CE : ℕ → (Ω → ℝ) → Ω → ℝ)
-    (hCE : IsConditionalExpectation E CE) (k : ℕ)
-    (η μ varianceBudget : ℝ)
-    (x xstar grad : Fin n → ℝ) (noise : Ω → Fin n → ℝ)
-    (ω0 : Ω)
-    (hη0 : 0 ≤ η)
-    (hstrong : μ * vecNorm2 (fun i => x i - xstar i) ^ 2 ≤
-      ∑ i : Fin n, grad i * (x i - xstar i))
-    (hsmooth : η * vecNorm2 grad ^ 2 ≤
-      ∑ i : Fin n, grad i * (x i - xstar i))
-    (hcross :
-      CE k (fun ω =>
-        ∑ i : Fin n, (x i - η * grad i - xstar i) * noise ω i) ω0 = 0)
-    (hvar : CE k (fun ω => vecNorm2 (noise ω) ^ 2) ω0 ≤ varianceBudget) :
-    CE k (fun ω =>
-        vecNorm2 (fun i => x i - η * (grad i + noise ω i) - xstar i) ^ 2) ω0 ≤
-      (1 - μ * η) * vecNorm2 (fun i => x i - xstar i) ^ 2
-        + η ^ 2 * varianceBudget := by
-  exact expected_sgd_step_contraction_from_moments
-    (fun X => CE k X ω0) (conditionalExpectationPointIsExpectation hCE k ω0)
-    η μ varianceBudget x xstar grad noise hη0 hstrong hsmooth
-    hcross hvar
-
 /-- If each component of the noise has conditional expectation zero, then
 `CE k ⟨c, noise⟩ ω0 = 0` for every fixed vector `c`. -/
 theorem conditional_cross_term_zero_of_unbiased {Ω : Type} {n : ℕ}
@@ -473,32 +315,6 @@ theorem conditional_cross_term_zero_of_unbiased {Ω : Type} {n : ℕ}
     _ = 0 := by
             simp [hunbiased]
 
-/-- Conditional one-step contraction of mini-batch SGD from componentwise
-conditional unbiasedness (`hunbiased`) and a conditional second-moment bound
-(`hvar`), the two conditions on the stochastic gradient in Assumption 5.5. -/
-theorem conditional_sgd_step_contraction_from_unbiased_moments {Ω : Type} {n : ℕ}
-    {E : (Ω → ℝ) → ℝ} (CE : ℕ → (Ω → ℝ) → Ω → ℝ)
-    (hCE : IsConditionalExpectation E CE) (k : ℕ)
-    (η μ varianceBudget : ℝ)
-    (x xstar grad : Fin n → ℝ) (noise : Ω → Fin n → ℝ)
-    (ω0 : Ω)
-    (hη0 : 0 ≤ η)
-    (hstrong : μ * vecNorm2 (fun i => x i - xstar i) ^ 2 ≤
-      ∑ i : Fin n, grad i * (x i - xstar i))
-    (hsmooth : η * vecNorm2 grad ^ 2 ≤
-      ∑ i : Fin n, grad i * (x i - xstar i))
-    (hunbiased : ∀ i, CE k (fun ω => noise ω i) ω0 = 0)
-    (hvar : CE k (fun ω => vecNorm2 (noise ω) ^ 2) ω0 ≤ varianceBudget) :
-    CE k (fun ω =>
-        vecNorm2 (fun i => x i - η * (grad i + noise ω i) - xstar i) ^ 2) ω0 ≤
-      (1 - μ * η) * vecNorm2 (fun i => x i - xstar i) ^ 2
-        + η ^ 2 * varianceBudget :=
-  conditional_sgd_step_contraction_from_moments CE hCE k η μ varianceBudget
-    x xstar grad noise ω0 hη0 hstrong hsmooth
-    (conditional_cross_term_zero_of_unbiased CE hCE k
-      (fun i => x i - η * grad i - xstar i) noise ω0 hunbiased)
-    hvar
-
 /-- A conditional one-step contraction
 `CE k ‖X⁺ - x⋆‖₂² ≤ a₁ ‖X - x⋆‖₂² + c₁` that holds for every outcome gives, by
 the tower property, `E‖X⁺ - x⋆‖₂² ≤ a₁ E‖X - x⋆‖₂² + c₁`. -/
@@ -531,88 +347,6 @@ def stochasticBlockState {Ω : Type} {n : ℕ}
   | 0, X => X
   | t + 1, X => step t (stochasticBlockState step t X)
 
-/-- Composition of a one-step contraction in expectation over `s` inner steps.
-If every step satisfies `E‖step t X - x⋆‖₂² ≤ a₁ E‖X - x⋆‖₂² + c₁`, then
-
-  `E‖X_s - x⋆‖₂² ≤ a₁^s E‖X_0 - x⋆‖₂² + (∑_{k<s} a₁^k) c₁`.
-
-With `a₁ = 1 - μ_F η` and `c₁ = η² σ_F² / b` this is the block contraction
-Eq. (24), stated in unconditional expectation. The one-step contraction is a
-hypothesis. -/
-theorem expected_block_contraction_of_step_vec {Ω : Type} {n : ℕ}
-    (E : (Ω → ℝ) → ℝ)
-    (step : ℕ → (Ω → Fin n → ℝ) → Ω → Fin n → ℝ)
-    (xstar : Fin n → ℝ) (a1 c1 : ℝ) (ha1 : 0 ≤ a1)
-    (hstepc : ∀ t X,
-      expectedVecSqDist E (step t X) xstar ≤
-        a1 * expectedVecSqDist E X xstar + c1)
-    (X0 : Ω → Fin n → ℝ) :
-    ∀ s,
-      expectedVecSqDist E (stochasticBlockState step s X0) xstar ≤
-        a1 ^ s * expectedVecSqDist E X0 xstar
-          + (∑ k ∈ Finset.range s, a1 ^ k) * c1 := by
-  intro s
-  induction s with
-  | zero =>
-      simp [stochasticBlockState]
-  | succ s ih =>
-      calc
-        expectedVecSqDist E (stochasticBlockState step (s + 1) X0) xstar
-            ≤ a1 * expectedVecSqDist E (stochasticBlockState step s X0) xstar + c1 :=
-              hstepc s (stochasticBlockState step s X0)
-        _ ≤ a1 *
-              (a1 ^ s * expectedVecSqDist E X0 xstar
-                + (∑ k ∈ Finset.range s, a1 ^ k) * c1) + c1 :=
-              add_le_add (mul_le_mul_of_nonneg_left ih ha1) le_rfl
-        _ = a1 ^ (s + 1) * expectedVecSqDist E X0 xstar
-              + (∑ k ∈ Finset.range (s + 1), a1 ^ k) * c1 := by
-            rw [geom_sum_step]
-            ring
-
-/-- Composition over `s` inner steps when each step contracts conditionally on
-the level `base + t` that precedes it. The tower property turns each
-conditional bound into an unconditional one, and the conclusion is that of
-`expected_block_contraction_of_step_vec`. -/
-theorem expected_block_contraction_of_conditional_step_vec {Ω : Type} {n : ℕ}
-    (E : (Ω → ℝ) → ℝ) (hE : IsExpectation E)
-    (CE : ℕ → (Ω → ℝ) → Ω → ℝ) (hCE : IsConditionalExpectation E CE)
-    (step : ℕ → (Ω → Fin n → ℝ) → Ω → Fin n → ℝ)
-    (xstar : Fin n → ℝ) (a1 c1 : ℝ) (ha1 : 0 ≤ a1)
-    (base : ℕ) (X0 : Ω → Fin n → ℝ)
-    (hstepc : ∀ t ω,
-      CE (base + t)
-          (fun ω => vecNorm2
-            (fun i => stochasticBlockState step (t + 1) X0 ω i - xstar i) ^ 2) ω ≤
-        a1 * vecNorm2
-          (fun i => stochasticBlockState step t X0 ω i - xstar i) ^ 2 + c1) :
-    ∀ s,
-      expectedVecSqDist E (stochasticBlockState step s X0) xstar ≤
-        a1 ^ s * expectedVecSqDist E X0 xstar
-          + (∑ k ∈ Finset.range s, a1 ^ k) * c1 := by
-  intro s
-  induction s with
-  | zero =>
-      simp [stochasticBlockState]
-  | succ s ih =>
-      have hstep :
-          expectedVecSqDist E (stochasticBlockState step (s + 1) X0) xstar ≤
-            a1 * expectedVecSqDist E (stochasticBlockState step s X0) xstar + c1 :=
-        expected_step_contraction_of_conditional_vec E hE CE hCE (base + s)
-          (stochasticBlockState step s X0) (stochasticBlockState step (s + 1) X0)
-          xstar a1 c1 (hstepc s)
-      calc
-        expectedVecSqDist E (stochasticBlockState step (s + 1) X0) xstar
-            ≤ a1 * expectedVecSqDist E (stochasticBlockState step s X0) xstar + c1 :=
-              hstep
-        _ ≤ a1 *
-              (a1 ^ s * expectedVecSqDist E X0 xstar
-                + (∑ k ∈ Finset.range s, a1 ^ k) * c1) + c1 :=
-              add_le_add (mul_le_mul_of_nonneg_left ih ha1) le_rfl
-        _ = a1 ^ (s + 1) * expectedVecSqDist E X0 xstar
-              + (∑ k ∈ Finset.range (s + 1), a1 ^ k) * c1 := by
-            rw [geom_sum_step]
-            ring
-
 /-- Expected loss gap `E[F(x̂_h) - F(x⋆)]`. -/
 noncomputable def expectedLossGap {Ω : Type} {n : ℕ} (E : (Ω → ℝ) → ℝ)
     (F : (Fin n → ℝ) → ℝ) (xhat : ℕ → Ω → Fin n → ℝ)
@@ -635,87 +369,9 @@ theorem expected_sq_error_le_of_pathwise_bound {Ω : Type} {n : ℕ}
         ≤ E (fun _ : Ω => B ^ 2) := hE.mono hpoint
     _ = B ^ 2 := hE.const (B ^ 2)
 
-/-- **Expected-distance bound** (Eq. (15)).
-
-Let `x̂_{h+1} = Φ_h + e_h`, where `Φ_h` (`Phi h`) is the random vector
-`Φ_h(x̂_h)`. Suppose `E‖Φ_h - x⋆‖₂² ≤ a E‖x̂_h - x⋆‖₂² + ν_s` and
-`E‖e_h‖₂² ≤ ρ²` for all `h`. If `χ > 0` and `ω = (1 + χ) a < 1`, then
-
-  `E‖x̂_M - x⋆‖₂² ≤ ω^M E‖x̂_0 - x⋆‖₂² + (1 - ω^M)/(1 - ω) ((1 + χ) ν_s + (1 + χ⁻¹) ρ²)`,
-
-which is Eq. (15) with `R_χ² = ((1 + χ) ν_s + (1 + χ⁻¹) ρ²)/(1 - ω)`. The block
-contraction (Eq. (24) in expectation) and the second-moment bound on the
-perturbation are hypotheses, and `a` and `ν_s` are free parameters.
-`casgd_paper_global_finite_horizon` supplies them. -/
-theorem casgd_global_convergence_expected_vec {Ω : Type} {n : ℕ}
-    (E : (Ω → ℝ) → ℝ) (hE : IsExpectation E)
-    (xhat : ℕ → Ω → Fin n → ℝ) (xstar : Fin n → ℝ)
-    (Phi e : ℕ → Ω → Fin n → ℝ)
-    (a νs ρ χ : ℝ) (hχ : 0 < χ) (ha : 0 ≤ a)
-    (hq1 : (1 + χ) * a < 1)
-    (hstep : ∀ h ω, xhat (h + 1) ω = fun i => Phi h ω i + e h ω i)
-    (hcontract : ∀ h,
-        E (fun ω => vecNorm2 (fun i => Phi h ω i - xstar i) ^ 2) ≤
-          a * expectedSqDist E xhat xstar h + νs)
-    (herr : ∀ h, E (fun ω => vecNorm2 (e h ω) ^ 2) ≤ ρ ^ 2) (M : ℕ) :
-    expectedSqDist E xhat xstar M ≤
-      ((1 + χ) * a) ^ M * expectedSqDist E xhat xstar 0
-        + (1 - ((1 + χ) * a) ^ M) / (1 - (1 + χ) * a)
-            * ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by
-  have h1χ : (0 : ℝ) ≤ 1 + χ := by linarith
-  have h1χi : (0 : ℝ) ≤ 1 + χ⁻¹ := by have := inv_pos.mpr hχ; linarith
-  have hq0 : (0 : ℝ) ≤ (1 + χ) * a := mul_nonneg h1χ ha
-  have hrec : ∀ h,
-      expectedSqDist E xhat xstar (h + 1) ≤
-        (1 + χ) * a * expectedSqDist E xhat xstar h
-          + ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by
-    intro h
-    let X : Ω → ℝ := fun ω => vecNorm2 (fun i => Phi h ω i - xstar i) ^ 2
-    let Y : Ω → ℝ := fun ω => vecNorm2 (e h ω) ^ 2
-    have hpoint :
-        ∀ ω,
-          vecNorm2 (fun i => xhat (h + 1) ω i - xstar i) ^ 2
-            ≤ (1 + χ) * X ω + (1 + χ⁻¹) * Y ω := by
-      intro ω
-      have hxe : (fun i => xhat (h + 1) ω i - xstar i)
-          = fun i => (Phi h ω i - xstar i) + e h ω i := by
-        funext i
-        rw [hstep h ω]
-        ring
-      calc
-        vecNorm2 (fun i => xhat (h + 1) ω i - xstar i) ^ 2
-            = vecNorm2 (fun i => (Phi h ω i - xstar i) + e h ω i) ^ 2 := by rw [hxe]
-        _ ≤ (1 + χ) * vecNorm2 (fun i => Phi h ω i - xstar i) ^ 2
-              + (1 + χ⁻¹) * vecNorm2 (e h ω) ^ 2 :=
-            young_sq_vec (fun i => Phi h ω i - xstar i) (e h ω) χ hχ
-        _ = (1 + χ) * X ω + (1 + χ⁻¹) * Y ω := by simp [X, Y]
-    have hmono :
-        expectedSqDist E xhat xstar (h + 1) ≤
-          E (fun ω => (1 + χ) * X ω + (1 + χ⁻¹) * Y ω) :=
-      hE.mono hpoint
-    calc
-      expectedSqDist E xhat xstar (h + 1)
-          ≤ E (fun ω => (1 + χ) * X ω + (1 + χ⁻¹) * Y ω) := hmono
-      _ = E (fun ω => (1 + χ) * X ω) + E (fun ω => (1 + χ⁻¹) * Y ω) :=
-            hE.add _ _
-      _ = (1 + χ) * E X + (1 + χ⁻¹) * E Y := by
-            rw [hE.const_mul, hE.const_mul]
-      _ ≤ (1 + χ) * (a * expectedSqDist E xhat xstar h + νs)
-            + (1 + χ⁻¹) * ρ ^ 2 := by
-            have hc : E X ≤ a * expectedSqDist E xhat xstar h + νs := by
-              simpa [X] using hcontract h
-            have he : E Y ≤ ρ ^ 2 := by
-              simpa [Y] using herr h
-            exact add_le_add (mul_le_mul_of_nonneg_left hc h1χ)
-              (mul_le_mul_of_nonneg_left he h1χi)
-      _ = (1 + χ) * a * expectedSqDist E xhat xstar h
-            + ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) := by ring
-  exact global_convergence (fun h => expectedSqDist E xhat xstar h)
-    ((1 + χ) * a) ((1 + χ) * νs + (1 + χ⁻¹) * ρ ^ 2) hq0 hq1 hrec M
-
-/-- Version of `casgd_global_convergence_expected_vec` in which the recursion,
-the block contraction, and the perturbation bound are assumed only for the
-blocks `h < M`. -/
+/-- The expected-distance bound Eq. (15) from a block contraction and a
+second-moment bound on the perturbation. The recursion, the block contraction,
+and the perturbation bound are assumed for the blocks `h < M`. -/
 theorem casgd_global_convergence_expected_vec_finite_horizon {Ω : Type} {n : ℕ}
     (E : (Ω → ℝ) → ℝ) (hE : IsExpectation E)
     (xhat : ℕ → Ω → Fin n → ℝ) (xstar : Fin n → ℝ)

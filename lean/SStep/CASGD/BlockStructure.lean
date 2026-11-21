@@ -22,9 +22,6 @@ when `j / b < i / b`.
   block lower triangular part.
 * `applyVec_vecNorm2_le_of_entry_le`: `|E| ≤ B` entrywise implies
   `‖E d‖₂ ≤ ‖B |d|‖₂`.
-* `strictBlockLower_apply_bound_scaled`: the step
-  `‖Δ_G d‖₂ ≤ θ_G ‖H_L |d|‖₂ = θ_G T_G` in the proof of Lemma A.1(ii), with
-  `T_G` from Eq. (7).
 
 Nilpotency and the finite Neumann sum for this structure are in
 `Nilpotent.lean`.
@@ -76,52 +73,5 @@ theorem applyVec_vecNorm2_le_of_entry_le {m p : ℕ}
     _ ≤ ∑ j : Fin p, B i j * |d j| := by
           apply Finset.sum_le_sum; intro j _
           exact mul_le_mul_of_nonneg_right (hE i j) (abs_nonneg _)
-
-/-- The strict block lower triangular part commutes with multiplication by a
-scalar. -/
-theorem strictBlockLower_const_mul (b : ℕ) {N : ℕ} (c : ℝ)
-    (M : Fin N → Fin N → ℝ) (i j : Fin N) :
-    strictBlockLower b (fun a c' => c * M a c') i j
-      = c * strictBlockLower b M i j := by
-  by_cases h : (j : ℕ) / b < (i : ℕ) / b <;> simp [strictBlockLower, h]
-
-/-- **Scaled majorant for the strict block lower triangular part.**
-
-If `|E_ij| ≤ scale * H_ij` for all `i, j` with `scale ≥ 0`, then
-
-  `‖E_L d‖₂ ≤ scale * ‖H_L |d|‖₂`,
-
-where the subscript `L` denotes the strict block lower triangular part. With
-`E = Ĝ - G`, `H = |Y| |Y|ᵀ`, and `scale = θ_G` this is `‖Δ_G d‖₂ ≤ θ_G T_G` in
-the proof of Lemma A.1(ii); multiplication by `α` gives `‖q_G‖₂ ≤ B_G`. -/
-theorem strictBlockLower_apply_bound_scaled {N : ℕ} (b : ℕ)
-    (scale : ℝ) (hscale : 0 ≤ scale)
-    (E H : Fin N → Fin N → ℝ) (d : Fin N → ℝ)
-    (hE : ∀ i j, |E i j| ≤ scale * H i j) :
-    vecNorm2 (fun i : Fin N => ∑ j : Fin N, strictBlockLower b E i j * d j) ≤
-      scale * vecNorm2 (fun i : Fin N => ∑ j : Fin N, strictBlockLower b H i j * |d j|) := by
-  have hmask : ∀ i j, |strictBlockLower b E i j| ≤
-      strictBlockLower b (fun a c => scale * H a c) i j :=
-    fun i j => strictBlockLower_abs_le_mask b E (fun a c => scale * H a c) i j (hE i j)
-  have hbase := applyVec_vecNorm2_le_of_entry_le (strictBlockLower b E)
-    (strictBlockLower b (fun a c => scale * H a c)) d hmask
-  have hcomm :
-      (fun i : Fin N => ∑ j : Fin N,
-          strictBlockLower b (fun a c => scale * H a c) i j * |d j|)
-        =
-      (fun i : Fin N => scale * ∑ j : Fin N, strictBlockLower b H i j * |d j|) := by
-    funext i
-    simp only [strictBlockLower_const_mul]
-    rw [Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    ring
-  calc
-    vecNorm2 (fun i : Fin N => ∑ j : Fin N, strictBlockLower b E i j * d j)
-        ≤ vecNorm2 (fun i : Fin N => ∑ j : Fin N,
-            strictBlockLower b (fun a c => scale * H a c) i j * |d j|) := hbase
-    _ = scale * vecNorm2 (fun i : Fin N =>
-            ∑ j : Fin N, strictBlockLower b H i j * |d j|) := by
-          rw [hcomm, vecNorm2_smul, abs_of_nonneg hscale]
 
 end SStep.CASGD

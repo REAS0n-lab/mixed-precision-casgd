@@ -13,9 +13,8 @@ constants. This module proves:
 * The infimum is attained, is nonnegative, and is the least admissible
   constant (`rectOpNorm2Le_rectOpNorm2`, `rectOpNorm2_nonneg`,
   `rectOpNorm2_le_of_rectOpNorm2Le`, and the square analogues).
-* `‖Mᵀ‖₂ = ‖M‖₂` (`rectOpNorm2_finiteTranspose`).
-* Monotonicity under an entrywise majorant (`rectOpNorm2_le_of_abs_entry_le`,
-  `opNorm2_le_of_abs_entry_le`) and `‖M‖₂ ≤ ‖M‖_F`
+* Monotonicity under an entrywise majorant (`rectOpNorm2_le_of_abs_entry_le`)
+  and `‖M‖₂ ≤ ‖M‖_F`
   (`rectOpNorm2_le_frobNormRect`).
 * The chain `‖Y‖₂ ≤ β_Y ≤ ‖Y‖_F ≤ √(sb)` in the statement of Theorem 5.6
   (`rectOpNorm2_le_rectOpNorm2_abs`, `rectOpNorm2_abs_le_frobNormRect`,
@@ -64,11 +63,6 @@ theorem rectOpNorm2Le_rectOpNorm2 {m n : ℕ} (M : Fin m → Fin n → ℝ) :
   · rw [← div_le_iff₀ hx]
     exact le_csInf (rectOpNorm2_set_nonempty M) fun c hc => (div_le_iff₀ hx).mpr (hc.2 x)
 
-/-- Square case of `rectOpNorm2_le_of_rectOpNorm2Le`. -/
-theorem opNorm2_le_of_opNorm2Le {n : ℕ} {M : Fin n → Fin n → ℝ} {c : ℝ}
-    (hc : 0 ≤ c) (hM : opNorm2Le M c) : opNorm2 M ≤ c :=
-  rectOpNorm2_le_of_rectOpNorm2Le hc hM
-
 /-- Square case of `rectOpNorm2_nonneg`. -/
 theorem opNorm2_nonneg {n : ℕ} (M : Fin n → Fin n → ℝ) : 0 ≤ opNorm2 M :=
   rectOpNorm2_nonneg M
@@ -86,26 +80,11 @@ theorem rectOpNorm2Le_finiteTranspose_rectOpNorm2 {m n : ℕ} (M : Fin m → Fin
   rectOpNorm2Le_finiteTranspose_of_rectOpNorm2Le M (rectOpNorm2_nonneg M)
     (rectOpNorm2Le_rectOpNorm2 M)
 
-/-- `‖Mᵀ‖₂ = ‖M‖₂`. -/
-theorem rectOpNorm2_finiteTranspose {m n : ℕ} (M : Fin m → Fin n → ℝ) :
-    rectOpNorm2 (finiteTranspose M) = rectOpNorm2 M :=
-  le_antisymm
-    (rectOpNorm2_le_of_rectOpNorm2Le (rectOpNorm2_nonneg M)
-      (rectOpNorm2Le_finiteTranspose_rectOpNorm2 M))
-    (rectOpNorm2_le_of_rectOpNorm2Le (rectOpNorm2_nonneg (finiteTranspose M))
-      (rectOpNorm2Le_finiteTranspose_rectOpNorm2 (finiteTranspose M)))
-
 /-- If `|E_ij| ≤ B_ij` for all `i, j`, then `‖E‖₂ ≤ ‖B‖₂`. -/
 theorem rectOpNorm2_le_of_abs_entry_le {m n : ℕ} {E B : Fin m → Fin n → ℝ}
     (h : ∀ i j, |E i j| ≤ B i j) : rectOpNorm2 E ≤ rectOpNorm2 B :=
   rectOpNorm2_le_of_rectOpNorm2Le (rectOpNorm2_nonneg B)
     (rectOpNorm2Le_of_abs_entry_le h (rectOpNorm2Le_rectOpNorm2 B))
-
-/-- Square case of `rectOpNorm2_le_of_abs_entry_le`. With `E = G_L` and
-`B = H_L` it gives `‖G_L‖₂ ≤ ‖H_L‖₂`. -/
-theorem opNorm2_le_of_abs_entry_le {n : ℕ} {E B : Fin n → Fin n → ℝ}
-    (h : ∀ i j, |E i j| ≤ B i j) : opNorm2 E ≤ opNorm2 B :=
-  rectOpNorm2_le_of_abs_entry_le h
 
 /-- `‖Y‖₂ ≤ ‖|Y|‖₂`, the inequality `‖Y‖₂ ≤ β_Y` in the statement of
 Theorem 5.6. -/
