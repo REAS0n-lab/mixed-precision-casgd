@@ -25,11 +25,11 @@ Main results:
 * `casgd_paper_global_finite_horizon_sample_paths`: the convergence bound of
   Theorem 5.8 stated for this model.
 
-The module shows that the expectation interfaces are satisfiable. It does not
-show that mini-batch SGD satisfies the hypotheses of the convergence theorem
-(`hsgdLaw`, `hstrong`, `hsmooth`, `hunbiased`, `hvar`), which remain
-hypotheses. All sums are finite, so the measure-theoretic conditional
-expectation of Mathlib is not used.
+The module shows that the expectation interfaces are satisfiable. The
+hypotheses of the convergence theorem on the iteration (`hsgdLaw`, `hstrong`,
+`hsmooth`, `hunbiased`, `hvar`) remain hypotheses here; `SamplingModel`
+derives them for mini-batch SGD on this model. All sums are finite, so the
+measure-theoretic conditional expectation of Mathlib is not used.
 -/
 
 open LeanFpAnalysis.FP

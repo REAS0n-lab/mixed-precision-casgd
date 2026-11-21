@@ -20,13 +20,16 @@ The hypotheses differ from those of Theorem 5.8 as follows.
 * Of Assumption 5.5, the proof uses conditional unbiasedness (`hunbiased`), the
   variance bound `σ_F² / b` (`hvar`), and two first-order inequalities at the
   visited iterates (`hstrong`, `hsmooth`), which take the place of strong
-  convexity, smoothness, and `η ≤ 1/L_F`. These are hypotheses. Their
-  derivation from Assumptions 5.1, 5.2, 5.4, and 5.5 is not formalized.
+  convexity, smoothness, and `η ≤ 1/L_F`. These are hypotheses here.
+  `OptimizationModel` replaces `hstrong`, `hsmooth`, and `hloss` by strong
+  convexity on `X_R`, smoothness, and `η ≤ 1/L_F`, and `SamplingModel`
+  derives `hsgdLaw`, `hunbiased`, and `hvar` for uniform draws with
+  replacement.
 * The perturbation bound `‖e_h‖₂ ≤ ρ` is a hypothesis for every outcome
   (`herr`). In the paper `ρ` bounds the local radius `ρ_block` of Theorem 5.6,
   which is not formalized in this package.
 * The inequality `F(x̂_M) - F(x⋆) ≤ (L_F/2) ‖x̂_M - x⋆‖₂²` is a hypothesis
-  (`hloss`).
+  (`hloss`); `loss_gap_le_of_smooth` (`OptimizationModel`) derives it.
 * The initial iterate is deterministic (`hinit`).
 -/
 

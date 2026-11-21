@@ -114,7 +114,8 @@ Recipes F to J and runs on more than one rank are not covered by the tests.
 
 `lean/` contains a Lean 4 development of components of the analysis in
 Section 5 and Appendix A, including the finite-horizon convergence bound of
-Theorem 5.8. `lean/README.md` lists each formal statement next to the
+Theorem 5.8 for uniform sampling with replacement. `lean/README.md` lists
+each formal statement next to the
 statement of the paper that it corresponds to, and states what is not
 formalized.
 

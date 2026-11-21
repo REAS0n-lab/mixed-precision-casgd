@@ -213,9 +213,10 @@ with `η ≥ 0`, then `‖x - η g - x⋆‖₂² ≤ (1 - μ η) ‖x - x⋆‖
 
 For `g = ∇F(x)` and `∇F(x⋆) = 0`, the first inequality is strong monotonicity
 of `∇F` with modulus `μ_F`, and the second is co-coercivity of the gradient of
-a convex `L_F`-smooth function when `η ≤ 1/L_F`. Both are hypotheses here;
-their derivation from Assumption 5.5 is not formalized. Appendix A.4 reaches
-the same factor `1 - μ_F η` through function-value inequalities. -/
+a convex `L_F`-smooth function when `η ≤ 1/L_F`. Both are hypotheses here.
+Appendix A.4 reaches the same factor `1 - μ_F η` through function-value
+inequalities; `gradient_step_contract_of_optimization_model`
+(`OptimizationModel`) follows that route from Assumption 5.5. -/
 theorem gradient_step_contract_of_strong_smooth {n : ℕ}
     (η μ : ℝ) (x xstar grad : Fin n → ℝ)
     (hη0 : 0 ≤ η)
@@ -785,7 +786,7 @@ theorem casgd_global_convergence_expected_vec_finite_horizon {Ω : Type} {n : �
 `F(x) - F(x⋆) ≤ (L_F/2) ‖x - x⋆‖₂²` holds for every outcome (`hpoint`) and
 `E‖x - x⋆‖₂² ≤ B`, then `E[F(x) - F(x⋆)] ≤ (L_F/2) B`. Appendix A.4 obtains the
 pointwise inequality from `L_F`-smoothness and `∇F(x⋆) = 0`; here it is a
-hypothesis. -/
+hypothesis, and `loss_gap_le_of_smooth` (`OptimizationModel`) derives it. -/
 theorem expected_loss_gap_le_of_sqdist {Ω : Type} {n : ℕ}
     (E : (Ω → ℝ) → ℝ) (hE : IsExpectation E)
     (F : (Fin n → ℝ) → ℝ) (x : Ω → Fin n → ℝ) (xstar : Fin n → ℝ)

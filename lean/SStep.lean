@@ -7,6 +7,8 @@ import SStep.CASGD.GlobalConvergence
 import SStep.CASGD.Assembly
 import SStep.CASGD.GlobalTheorem
 import SStep.CASGD.FiniteProbability
+import SStep.CASGD.OptimizationModel
+import SStep.CASGD.SamplingModel
 import SStep.CASGD.Losses
 import SStep.CASGD.RowNorm
 
@@ -20,12 +22,15 @@ the docstrings of this package refer to that paper.
 
 ## Scope
 
-* Convergence (Section 5.4). `casgd_paper_global_finite_horizon` proves the
-  expected-distance bound Eq. (15) and the final-loss bound of Theorem 5.8. It
-  is stated over an abstract expectation interface, which `FiniteProbability`
-  instantiates for uniform draws with replacement. The per-block perturbation
-  bound `‖e_h‖₂ ≤ ρ` and the consequences of Assumption 5.5 used in the proof
-  are hypotheses.
+* Convergence (Section 5.4). `casgd_paper_global_finite_horizon_uniform_sampling`
+  proves the expected-distance bound Eq. (15) and the final-loss bound of
+  Theorem 5.8 for mini-batch SGD on independent uniform draws with
+  replacement. Its hypotheses are the conditions of Assumption 5.5 in
+  first-order form, unbiasedness and the variance bound for a single draw,
+  `η ≤ 1/L_F`, Assumption 5.4 for the exact inner iterates, and the per-block
+  perturbation bound `‖e_h‖₂ ≤ ρ`. `casgd_paper_global_finite_horizon` is the
+  underlying statement over an abstract expectation interface, with the
+  consequences of Assumption 5.5 as hypotheses.
 * Local error (Section 5.3, Appendix A.1). The package proves components of the
   proof of Theorem 5.6: rounding and storage bounds for the margin and the Gram
   matrix, the residual bound of Lemma A.1(iv), the strict block lower
@@ -65,6 +70,11 @@ enters as a hypothesis, as in the paper.
 * `GlobalTheorem`: the convergence bound of Theorem 5.8.
 * `FiniteProbability`: an instance of the expectation interfaces for uniform
   draws with replacement, and the convergence bound stated for it.
+* `OptimizationModel`: the convergence bound of Theorem 5.8 from strong
+  convexity on `X_R`, smoothness, and `η ≤ 1/L_F` (Assumption 5.5).
+* `SamplingModel`: the convergence bound of Theorem 5.8 for mini-batch SGD on
+  uniform draws with replacement, with the conditions on conditional
+  expectations derived from conditions on a single draw.
 * `Losses`: the constants of Assumption 5.2 for linear and logistic regression
   and the residual rounding bound of Lemma A.3(i).
 * `RowNorm`: the bounds `‖Y‖₂ ≤ √(sb)` and `‖Yᵀ‖₂ ≤ √(sb)` of Assumption 5.1
