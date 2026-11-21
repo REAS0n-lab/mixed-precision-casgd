@@ -1,18 +1,20 @@
 cmake_minimum_required(VERSION 3.22)
+
+# Default GPU architecture: sm_80 (NVIDIA A100). Override with
+# -DCMAKE_CUDA_ARCHITECTURES=<list>; the value native (CMake 3.24 or later)
+# selects the architecture of the build machine. The default has to be set
+# before project(), which otherwise initializes the variable to the compiler's
+# default, and only when no value was given on the command line.
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+  set(CMAKE_CUDA_ARCHITECTURES 80)
+endif()
+
 project(mixed_precision_casgd LANGUAGES CXX CUDA)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CUDA_STANDARD 17)
 set(CMAKE_CUDA_STANDARD_REQUIRED ON)
-
-# Default GPU architecture: sm_80 (NVIDIA A100). Override with
-# -DCMAKE_CUDA_ARCHITECTURES=<list>, or =native for the build machine. The
-# default is set only when the variable is undefined, so that a -D value on
-# the command line takes effect.
-if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
-  set(CMAKE_CUDA_ARCHITECTURES 80)
-endif()
 
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
@@ -98,8 +100,13 @@ enable_testing()
 casgd_add_executable(test_precision_configs tests/test_precision_configs.cu)
 casgd_add_executable(test_correctness_glm tests/test_correctness_glm.cu)
 
+# Run through the MPI launcher when FindMPI located one, directly otherwise.
 foreach(_test test_precision_configs test_correctness_glm)
-  add_test(NAME ${_test}
-    COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 1
-            ${MPIEXEC_PREFLAGS} $<TARGET_FILE:${_test}> ${MPIEXEC_POSTFLAGS})
+  if(MPIEXEC_EXECUTABLE)
+    add_test(NAME ${_test}
+      COMMAND ${MPIEXEC_EXECUTABLE} ${MPIEXEC_NUMPROC_FLAG} 1
+              ${MPIEXEC_PREFLAGS} $<TARGET_FILE:${_test}> ${MPIEXEC_POSTFLAGS})
+  else()
+    add_test(NAME ${_test} COMMAND ${_test})
+  endif()
 endforeach()
