@@ -9,10 +9,6 @@ import SStep.CASGD.MixedPrecisionTheorem
 import SStep.CASGD.KernelInstances
 import SStep.CASGD.Losses
 import SStep.CASGD.ResidualKernel
-import SStep.CASGD.GlobalConvergence
-import SStep.CASGD.Assembly
-import SStep.CASGD.GlobalTheorem
-import SStep.CASGD.FiniteProbability
 import SStep.CASGD.OptimizationModel
 import SStep.CASGD.SamplingModel
 import SStep.CASGD.GLMSmoothness
@@ -50,9 +46,8 @@ the docstrings of this package refer to that paper.
   the first-order form of strong convexity, unbiasedness and the variance
   bound `σ_F²/b`, and the identification of the exact CA-SGD block with `s`
   SGD steps are derived. `casgd_paper_global_finite_horizon_uniform_sampling`
-  and `casgd_paper_global_finite_horizon_of_optimization_model` are the
-  underlying statements for an abstract objective and an abstract expectation
-  interface.
+  is the underlying statement for an abstract objective and stochastic
+  gradient.
 
 ## What remains a hypothesis
 
@@ -100,12 +95,11 @@ Local error:
 
 Convergence:
 
-* `GlobalConvergence`, `Assembly`, `GlobalTheorem`: the expectation interface,
-  the one-step and block contractions, and the quantities of Eq. (15).
-* `FiniteProbability`, `SamplingModel`: uniform draws with replacement and
-  Theorem 5.8 on that model.
-* `OptimizationModel`: Theorem 5.8 over the expectation interface, from the
-  first-order forms of strong convexity and smoothness.
+* `OptimizationModel`: the first-order forms of strong convexity and
+  smoothness, the one-step inequalities of Appendix A.4, and the quantities of
+  Eq. (15).
+* `SamplingModel`: uniform draws with replacement and Theorem 5.8 on that
+  model for an abstract objective.
 * `GLMSmoothness`: smoothness of the GLM objective with `L_F ≤ L_σ`, the
   descent lemma, and strong convexity in first-order form.
 * `MiniBatch`: unbiasedness and variance of the mini-batch gradient, and the

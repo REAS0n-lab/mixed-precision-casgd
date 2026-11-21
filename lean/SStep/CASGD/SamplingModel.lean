@@ -1,44 +1,17 @@
--- SStep/CASGD/SamplingModel.lean
-
-import SStep.CASGD.FiniteProbability
 import SStep.CASGD.OptimizationModel
 
 /-!
-# Mini-batch SGD on uniform draws with replacement
+# Theorem 5.8 for mini-batch SGD on uniform draws with replacement
 
-`casgd_paper_global_finite_horizon_of_optimization_model` (module
-`OptimizationModel`) assumes three conditions on conditional expectations:
-`hsgdLaw`, `hunbiased`, and `hvar`. This module derives them on the finite
-sample-path model of `FiniteProbability` (Algorithm 1, line 1: independent
-uniform draws with replacement), from two conditions on a single draw.
+Sampling model of Algorithm 1, line 1. A sample path is a function
+`Fin T → Row` with `Row` a finite nonempty type; one draw `r : Row` is one
+mini-batch. The expectation is the uniform average over all sample paths, and
+the conditional expectation at level `k` keeps the first `k` draws and
+averages over the others. Inner step `t` of outer iteration `h` uses draw
+number `h * s + t` (`sgdSampleStep`). All sums are finite, so the
+measure-theoretic conditional expectation of Mathlib is not used.
 
-One draw `r : Row` is one mini-batch, and `gstoch x r` is the mini-batch
-gradient at `x`. Inner step `t` of outer iteration `h` uses draw number
-`h * s + t` of the sample path: `x ↦ x - η gstoch x (ω (h * s + t))`
-(`sgdSampleStep`).
-
-## Main results
-
-* `finiteUniformExpectation_pi_coordinate`: the uniform average over a finite
-  product of a function of one coordinate is the uniform average over that
-  coordinate.
-* `samplePathConditionalExpectation_congr_prefix`: the conditional expectation
-  at level `k`, evaluated at `ω0`, depends only on the values of the integrand
-  at the sample paths that share the first `k` draws of `ω0`.
-* `samplePathConditionalExpectation_adapted_draw`: for a random variable `Y`
-  that depends only on the first `k` draws, the conditional expectation at
-  level `k` of `G (Y ω) (ω k)` equals, at `ω0`, the uniform average of
-  `G (Y ω0) r` over `r : Row`.
-* `stochasticBlockState_sgdSampleStep_dependsOnPrefix`: the exact inner iterate
-  before inner step `t` of a block that starts at level `base` depends only on
-  the first `base + t` draws.
-* `casgd_paper_global_finite_horizon_uniform_sampling`: the conclusions of
-  Theorem 5.8 for mini-batch SGD on this model, from the optimization model of
-  Assumption 5.5, the two conditions on a single draw, `η ≤ 1/L_F`, and
-  Assumption 5.4 for the exact inner iterates.
-
-All sums are finite, so the measure-theoretic conditional expectation of
-Mathlib is not used.
+Headline result: `casgd_paper_global_finite_horizon_uniform_sampling`.
 -/
 
 open LeanFpAnalysis.FP
@@ -46,7 +19,55 @@ open scoped BigOperators
 
 namespace SStep.CASGD
 
-/-! ## One coordinate of a uniform product -/
+/-! ## Uniform expectation on a finite type -/
+
+/-- Uniform average over a finite nonempty type `Ω`. -/
+noncomputable def finiteUniformExpectation (Ω : Type) [Fintype Ω] [Nonempty Ω]
+    (X : Ω → ℝ) : ℝ :=
+  (Fintype.card Ω : ℝ)⁻¹ * ∑ ω : Ω, X ω
+
+theorem finiteUniformExpectation_const (Ω : Type) [Fintype Ω] [Nonempty Ω] (c : ℝ) :
+    finiteUniformExpectation Ω (fun _ : Ω => c) = c := by
+  simp [finiteUniformExpectation]
+
+theorem finiteUniformExpectation_add (Ω : Type) [Fintype Ω] [Nonempty Ω]
+    (X Y : Ω → ℝ) :
+    finiteUniformExpectation Ω (fun ω => X ω + Y ω) =
+      finiteUniformExpectation Ω X + finiteUniformExpectation Ω Y := by
+  unfold finiteUniformExpectation
+  rw [Finset.sum_add_distrib, mul_add]
+
+theorem finiteUniformExpectation_const_mul (Ω : Type) [Fintype Ω] [Nonempty Ω]
+    (c : ℝ) (X : Ω → ℝ) :
+    finiteUniformExpectation Ω (fun ω => c * X ω) = c * finiteUniformExpectation Ω X := by
+  unfold finiteUniformExpectation
+  rw [← Finset.mul_sum, mul_left_comm]
+
+/-- Monotonicity and linearity in one step: a pointwise bound `X ≤ a Y + c`
+gives `E X ≤ a E Y + c`. -/
+theorem finiteUniformExpectation_le_affine (Ω : Type) [Fintype Ω] [Nonempty Ω]
+    {X Y : Ω → ℝ} (a c : ℝ) (h : ∀ ω, X ω ≤ a * Y ω + c) :
+    finiteUniformExpectation Ω X ≤ a * finiteUniformExpectation Ω Y + c := by
+  rw [← finiteUniformExpectation_const Ω c, ← finiteUniformExpectation_const_mul,
+    ← finiteUniformExpectation_add]
+  exact mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun ω _ => h ω)
+    (inv_nonneg.mpr (Nat.cast_nonneg _))
+
+theorem finiteUniformExpectation_equiv (A B : Type)
+    [Fintype A] [Nonempty A] [Fintype B] [Nonempty B]
+    (e : A ≃ B) (X : B → ℝ) :
+    finiteUniformExpectation A (fun a => X (e a)) = finiteUniformExpectation B X := by
+  unfold finiteUniformExpectation
+  rw [Fintype.card_congr e, Fintype.sum_equiv e (fun a => X (e a)) X fun _ => rfl]
+
+theorem finiteUniformExpectation_product (K S : Type)
+    [Fintype K] [Nonempty K] [Fintype S] [Nonempty S]
+    (X : K × S → ℝ) :
+    finiteUniformExpectation (K × S) X =
+      finiteUniformExpectation K (fun k => finiteUniformExpectation S (fun s => X (k, s))) := by
+  unfold finiteUniformExpectation
+  rw [Fintype.card_prod, Fintype.sum_prod_type, Nat.cast_mul, mul_inv, mul_assoc,
+    Finset.mul_sum]
 
 /-- The uniform average over `ι → Row` of a function of the coordinate `j` is
 the uniform average over `Row`: the coordinates of a uniform sample path are
@@ -60,20 +81,54 @@ theorem finiteUniformExpectation_pi_coordinate (ι : Type) [Fintype ι]
     finiteUniformExpectation (ι → Row) (fun w => f (w j))
         = finiteUniformExpectation (Row × ({i : ι // i ≠ j} → Row))
             (fun p => f p.1) :=
-          finiteUniformExpectation_equiv (ι → Row)
-            (Row × ({i : ι // i ≠ j} → Row)) (Equiv.funSplitAt j Row)
-            (fun p => f p.1)
-    _ = finiteUniformExpectation Row
-          (fun r => finiteUniformExpectation ({i : ι // i ≠ j} → Row)
-            (fun _ => f r)) :=
-          finiteUniformExpectation_product Row ({i : ι // i ≠ j} → Row)
-            (fun p => f p.1)
+          finiteUniformExpectation_equiv _ _ (Equiv.funSplitAt j Row) (fun p => f p.1)
     _ = finiteUniformExpectation Row f := by
-          congr 1
-          funext r
-          exact finiteUniformExpectation_const _ (f r)
+          rw [finiteUniformExpectation_product]
+          simp only [finiteUniformExpectation_const]
 
-/-! ## Draws and dependence on a prefix -/
+/-! ## Sample paths and conditioning on a prefix -/
+
+/-- A sample path: `T` draws from the finite type `Row`. -/
+abbrev SamplePath (T : ℕ) (Row : Type) := Fin T → Row
+
+/-- Uniform average over all sample paths: `T` independent uniform draws with
+replacement. -/
+noncomputable def samplePathExpectation (T : ℕ) (Row : Type)
+    [Fintype Row] [Nonempty Row] : (SamplePath T Row → ℝ) → ℝ :=
+  finiteUniformExpectation (SamplePath T Row)
+
+/-- Conditional expectation given the first `k` draws, evaluated at `ω0`: the
+uniform average of `Y` over the sample paths that take the draws with index
+less than `k` from `ω0` and the other draws from an independent sample path
+`ω`. The draws of `ω` with index less than `k` are not used, so this is the
+uniform average over the draws with index at least `k`. -/
+noncomputable def samplePathConditionalExpectation (T : ℕ) (Row : Type)
+    [Fintype Row] [Nonempty Row] (k : ℕ) (Y : SamplePath T Row → ℝ)
+    (ω0 : SamplePath T Row) : ℝ :=
+  samplePathExpectation T Row (fun ω => Y (fun t => if (t : ℕ) < k then ω0 t else ω t))
+
+/-- Tower property: `E (E[Y | first k draws]) = E Y`. -/
+theorem samplePathConditionalExpectation_tower (T : ℕ) (Row : Type)
+    [Fintype Row] [Nonempty Row] (k : ℕ) (Y : SamplePath T Row → ℝ) :
+    samplePathExpectation T Row (samplePathConditionalExpectation T Row k Y) =
+      samplePathExpectation T Row Y := by
+  -- Exchanging the draws with index at least `k` of two paths is an involution.
+  let swap : SamplePath T Row × SamplePath T Row → SamplePath T Row × SamplePath T Row :=
+    fun p => (fun t => if (t : ℕ) < k then p.1 t else p.2 t,
+      fun t => if (t : ℕ) < k then p.2 t else p.1 t)
+  have hswap : Function.Involutive swap := fun p => by
+    ext t <;> by_cases h : (t : ℕ) < k <;> simp [swap, h]
+  calc
+    samplePathExpectation T Row (samplePathConditionalExpectation T Row k Y)
+        = finiteUniformExpectation (SamplePath T Row × SamplePath T Row)
+            (fun p => Y (swap p).1) :=
+          (finiteUniformExpectation_product _ _ (fun p => Y (swap p).1)).symm
+    _ = finiteUniformExpectation (SamplePath T Row × SamplePath T Row) (fun p => Y p.1) :=
+          finiteUniformExpectation_equiv _ _ hswap.toPerm (fun p => Y p.1)
+    _ = samplePathExpectation T Row Y := by
+          rw [finiteUniformExpectation_product]
+          simp only [finiteUniformExpectation_const]
+          rfl
 
 /-- Draw number `k` of a sample path. For `k ≥ T` the path has no such draw
 and the value is an arbitrary element of `Row`; the convergence theorem uses
@@ -90,69 +145,6 @@ def DependsOnPrefix {T : ℕ} {Row : Type} {α : Type} (k : ℕ)
   ∀ ω ω' : SamplePath T Row,
     (∀ t : Fin T, (t : ℕ) < k → ω t = ω' t) → Y ω = Y ω'
 
-/-- Draw number `k` depends only on the first `k + 1` draws. -/
-theorem samplePathDraw_dependsOnPrefix {T : ℕ} {Row : Type} [Nonempty Row]
-    (k : ℕ) :
-    DependsOnPrefix (k + 1) (fun ω : SamplePath T Row => samplePathDraw ω k) := by
-  intro ω ω' h
-  by_cases hk : k < T
-  · simpa [samplePathDraw, hk] using h ⟨k, hk⟩ (Nat.lt_succ_self k)
-  · simp [samplePathDraw, hk]
-
-/-! ## Conditional expectation given a prefix -/
-
-/-- The conditional expectation at level `k`, evaluated at `ω0`: the uniform
-average over the draws with index at least `k`, with the first `k` draws taken
-from `ω0`. -/
-theorem samplePathConditionalExpectation_apply (T : ℕ) (Row : Type)
-    [Fintype Row] [Nonempty Row] (k : ℕ) (Y : SamplePath T Row → ℝ)
-    (ω0 : SamplePath T Row) :
-    samplePathConditionalExpectation T Row k Y ω0 =
-      finiteUniformExpectation (SampleSuffix T Row k)
-        (fun sfx =>
-          Y ((samplePathSplit T Row k).symm
-            ((samplePathSplit T Row k ω0).1, sfx))) :=
-  rfl
-
-/-- The conditional expectation at level `k`, evaluated at `ω0`, depends only
-on the values of the integrand at the sample paths that share the first `k`
-draws of `ω0`. -/
-theorem samplePathConditionalExpectation_congr_prefix (T : ℕ) (Row : Type)
-    [Fintype Row] [Nonempty Row] (k : ℕ) (Y Z : SamplePath T Row → ℝ)
-    (ω0 : SamplePath T Row)
-    (h : ∀ ω : SamplePath T Row,
-      (∀ t : Fin T, (t : ℕ) < k → ω t = ω0 t) → Y ω = Z ω) :
-    samplePathConditionalExpectation T Row k Y ω0 =
-      samplePathConditionalExpectation T Row k Z ω0 := by
-  rw [samplePathConditionalExpectation_apply,
-    samplePathConditionalExpectation_apply]
-  congr 1
-  funext sfx
-  apply h
-  intro t ht
-  simp [samplePathSplit, ht]
-
-/-- For `k < T`, the conditional expectation at level `k` of a function of
-draw number `k` is its uniform average over `Row`: draw `k` is uniform and
-independent of the first `k` draws. -/
-theorem samplePathConditionalExpectation_draw (T : ℕ) (Row : Type)
-    [Fintype Row] [Nonempty Row] (k : ℕ) (hk : k < T) (f : Row → ℝ)
-    (ω0 : SamplePath T Row) :
-    samplePathConditionalExpectation T Row k
-        (fun ω => f (samplePathDraw ω k)) ω0 =
-      finiteUniformExpectation Row f := by
-  rw [samplePathConditionalExpectation_apply]
-  have hpt : ∀ sfx : SampleSuffix T Row k,
-      samplePathDraw
-          ((samplePathSplit T Row k).symm
-            ((samplePathSplit T Row k ω0).1, sfx)) k =
-        sfx ⟨⟨k, hk⟩, lt_irrefl k⟩ := by
-    intro sfx
-    simp [samplePathDraw, samplePathSplit, hk]
-  simp only [hpt]
-  exact finiteUniformExpectation_pi_coordinate {t : Fin T // ¬ (t : ℕ) < k} Row
-    ⟨⟨k, hk⟩, lt_irrefl k⟩ f
-
 /-- Conditional expectation of a function of the past and of the current draw.
 Let `k < T` and let `Y` depend only on the first `k` draws. Then, at `ω0`, the
 conditional expectation at level `k` of `G (Y ω) (ω k)` is the uniform average
@@ -164,13 +156,23 @@ theorem samplePathConditionalExpectation_adapted_draw (T : ℕ) (Row : Type)
     samplePathConditionalExpectation T Row k
         (fun ω => G (Y ω) (samplePathDraw ω k)) ω0 =
       finiteUniformExpectation Row (fun r => G (Y ω0) r) := by
-  rw [← samplePathConditionalExpectation_draw T Row k hk
-    (fun r => G (Y ω0) r) ω0]
-  apply samplePathConditionalExpectation_congr_prefix
-  intro ω hω
-  rw [hY ω ω0 hω]
+  rw [← finiteUniformExpectation_pi_coordinate (Fin T) Row ⟨k, hk⟩ (fun r => G (Y ω0) r)]
+  unfold samplePathConditionalExpectation samplePathExpectation
+  congr 1
+  funext ω
+  have hy := hY (fun t => if (t : ℕ) < k then ω0 t else ω t) ω0 fun t ht => if_pos ht
+  simp [samplePathDraw, hk, hy]
 
 /-! ## Mini-batch SGD steps on a sample path -/
+
+/-- Random iterate after `t` inner steps. `step t` maps the random iterate
+before inner step `t` to the one after it; all iterates are random variables on
+the same sample space. -/
+def stochasticBlockState {Ω : Type} {n : ℕ}
+    (step : ℕ → (Ω → Fin n → ℝ) → Ω → Fin n → ℝ) :
+    ℕ → (Ω → Fin n → ℝ) → Ω → Fin n → ℝ
+  | 0, X => X
+  | t + 1, X => step t (stochasticBlockState step t X)
 
 /-- The mini-batch SGD step that uses draw number `k`:
 `x ↦ x - η gstoch x (ω k)`, applied to a random iterate. -/
@@ -178,19 +180,6 @@ noncomputable def sgdSampleStep {T : ℕ} {Row : Type} [Nonempty Row] {n : ℕ}
     (η : ℝ) (gstoch : (Fin n → ℝ) → Row → Fin n → ℝ) (k : ℕ)
     (Y : SamplePath T Row → Fin n → ℝ) : SamplePath T Row → Fin n → ℝ :=
   fun ω i => Y ω i - η * gstoch (Y ω) (samplePathDraw ω k) i
-
-/-- If the iterate depends only on the first `k` draws, the iterate after the
-step with draw number `k` depends only on the first `k + 1` draws. -/
-theorem sgdSampleStep_dependsOnPrefix {T : ℕ} {Row : Type} [Nonempty Row]
-    {n : ℕ} (η : ℝ) (gstoch : (Fin n → ℝ) → Row → Fin n → ℝ) (k : ℕ)
-    (Y : SamplePath T Row → Fin n → ℝ) (hY : DependsOnPrefix k Y) :
-    DependsOnPrefix (k + 1) (sgdSampleStep η gstoch k Y) := by
-  intro ω ω' h
-  have hy : Y ω = Y ω' := hY ω ω' (fun t ht => h t (Nat.lt_succ_of_lt ht))
-  have hd : samplePathDraw ω k = samplePathDraw ω' k :=
-    samplePathDraw_dependsOnPrefix k ω ω' h
-  unfold sgdSampleStep
-  rw [hy, hd]
 
 /-- Adaptedness of the exact inner iterates. In a block whose inner step `t`
 uses draw number `base + t`, if the starting iterate depends only on the first
@@ -203,10 +192,111 @@ theorem stochasticBlockState_sgdSampleStep_dependsOnPrefix {T : ℕ} {Row : Type
     ∀ t, DependsOnPrefix (base + t)
       (stochasticBlockState (fun t => sgdSampleStep η gstoch (base + t)) t Y0)
   | 0 => hY0
-  | t + 1 =>
-      sgdSampleStep_dependsOnPrefix η gstoch (base + t) _
-        (stochasticBlockState_sgdSampleStep_dependsOnPrefix η gstoch base Y0
-          hY0 t)
+  | t + 1 => fun ω ω' h => by
+      have hy := stochasticBlockState_sgdSampleStep_dependsOnPrefix η gstoch base Y0
+        hY0 t ω ω' fun u hu => h u (Nat.lt_succ_of_lt hu)
+      have hd : samplePathDraw ω (base + t) = samplePathDraw ω' (base + t) := by
+        by_cases hk : base + t < T
+        · simpa [samplePathDraw, hk] using h ⟨base + t, hk⟩ (Nat.lt_succ_self _)
+        · simp [samplePathDraw, hk]
+      funext i
+      simp only [stochasticBlockState, sgdSampleStep, hy, hd]
+
+/-! ## Contraction in expectation -/
+
+/-- Expected squared distance `E‖x̂_h - x⋆‖₂²` of the `h`-th iterate of a random
+sequence. -/
+noncomputable def expectedSqDist {Ω : Type} {n : ℕ} (E : (Ω → ℝ) → ℝ)
+    (xhat : ℕ → Ω → Fin n → ℝ) (xstar : Fin n → ℝ) (h : ℕ) : ℝ :=
+  E (fun ω => vecNorm2 (fun i => xhat h ω i - xstar i) ^ 2)
+
+/-- Expected loss gap `E[F(x̂_h) - F(x⋆)]`. -/
+noncomputable def expectedLossGap {Ω : Type} {n : ℕ} (E : (Ω → ℝ) → ℝ)
+    (F : (Fin n → ℝ) → ℝ) (xhat : ℕ → Ω → Fin n → ℝ)
+    (xstar : Fin n → ℝ) (h : ℕ) : ℝ :=
+  E (fun ω => F (xhat h ω) - F xstar)
+
+/-- One step of mini-batch SGD, averaged over the draw (Appendix A.4). The
+stochastic gradient `gs r` has uniform average `g` (`hmean`) and
+`E‖gs r - g‖₂² ≤ V` (`hvar`). If the step with `g` contracts the squared
+distance to `x⋆` by the factor `a` (`hdet`), then
+
+  `E‖x - η gs r - x⋆‖₂² ≤ a ‖x - x⋆‖₂² + η² V`.
+
+Under Assumption 5.5, `gradient_step_contract_of_optimization_model` gives
+`hdet` with `a = 1 - μ_F η`, and `V = σ_F² / b`. -/
+theorem expected_sgd_step_contraction_from_moments {Row : Type} [Fintype Row]
+    [Nonempty Row] {n : ℕ} (η a V : ℝ) (x xstar g : Fin n → ℝ)
+    (gs : Row → Fin n → ℝ)
+    (hdet : vecNorm2 (fun i => x i - η * g i - xstar i) ^ 2 ≤
+      a * vecNorm2 (fun i => x i - xstar i) ^ 2)
+    (hmean : ∀ i, finiteUniformExpectation Row (fun r => gs r i) = g i)
+    (hvar : finiteUniformExpectation Row
+      (fun r => vecNorm2 (fun i => gs r i - g i) ^ 2) ≤ V) :
+    finiteUniformExpectation Row
+        (fun r => vecNorm2 (fun i => x i - η * gs r i - xstar i) ^ 2) ≤
+      a * vecNorm2 (fun i => x i - xstar i) ^ 2 + η ^ 2 * V := by
+  -- Expansion around `y = x - η g`, with the noise `gs r - g`.
+  have hpoint : ∀ r, vecNorm2 (fun i => x i - η * gs r i - xstar i) ^ 2 =
+      vecNorm2 (fun i => x i - η * g i - xstar i) ^ 2
+        + (-(2 * η) * (∑ i : Fin n, (gs r i - g i) * (x i - η * g i - xstar i))
+          + η ^ 2 * vecNorm2 (fun i => gs r i - g i) ^ 2) := by
+    intro r
+    have h := gradient_step_sq_dist_eq η (fun i => x i - η * g i) xstar
+      (fun i => gs r i - g i)
+    have hfun : (fun i => x i - η * gs r i - xstar i) =
+        fun i => x i - η * g i - η * (gs r i - g i) - xstar i := by
+      funext i
+      ring
+    rw [hfun]
+    linarith
+  have hcross : ∀ y : Fin n → ℝ, finiteUniformExpectation Row
+      (fun r => ∑ i : Fin n, (gs r i - g i) * y i) = 0 := by
+    intro y
+    have hi : ∀ i, finiteUniformExpectation Row (fun r => (gs r i - g i) * y i) = 0 := by
+      intro i
+      have hfun : (fun r => (gs r i - g i) * y i) =
+          fun r => y i * gs r i + -(g i * y i) := by
+        funext r
+        ring
+      rw [hfun, finiteUniformExpectation_add, finiteUniformExpectation_const_mul,
+        finiteUniformExpectation_const, hmean i]
+      ring
+    unfold finiteUniformExpectation at hi ⊢
+    rw [Finset.sum_comm, Finset.mul_sum]
+    exact Finset.sum_eq_zero fun i _ => hi i
+  simp only [hpoint, finiteUniformExpectation_add, finiteUniformExpectation_const_mul,
+    finiteUniformExpectation_const, hcross]
+  nlinarith [mul_le_mul_of_nonneg_left hvar (sq_nonneg η)]
+
+/-- Composition of a conditional one-step contraction over the inner steps
+`t < s` of a block, as in Eq. (24), stated for the total expectation. With
+factor `0 ≤ a₁ < 1` and additive term `c₁` in every step,
+`E‖X_s - x⋆‖₂² ≤ a₁^s E‖X_0 - x⋆‖₂² + (1 - a₁^s)/(1 - a₁) c₁`. Inner step `t` is
+conditioned on the first `base + t` draws. -/
+theorem expected_block_contraction_of_conditional_step_vec_upto {T : ℕ}
+    {Row : Type} [Fintype Row] [Nonempty Row] {n : ℕ}
+    (step : ℕ → (SamplePath T Row → Fin n → ℝ) → SamplePath T Row → Fin n → ℝ)
+    (xstar : Fin n → ℝ) (a1 c1 : ℝ) (ha0 : 0 ≤ a1) (ha1 : a1 < 1)
+    (base : ℕ) (X0 : SamplePath T Row → Fin n → ℝ) (s : ℕ)
+    (hstepc : ∀ t, t < s → ∀ ω,
+      samplePathConditionalExpectation T Row (base + t)
+          (fun ω => vecNorm2
+            (fun i => stochasticBlockState step (t + 1) X0 ω i - xstar i) ^ 2)
+          ω ≤
+        a1 * vecNorm2
+          (fun i => stochasticBlockState step t X0 ω i - xstar i) ^ 2 + c1) :
+    samplePathExpectation T Row (fun ω => vecNorm2
+        (fun i => stochasticBlockState step s X0 ω i - xstar i) ^ 2) ≤
+      a1 ^ s * samplePathExpectation T Row
+          (fun ω => vecNorm2 (fun i => X0 ω i - xstar i) ^ 2)
+        + (1 - a1 ^ s) / (1 - a1) * c1 :=
+  global_convergence_upto
+    (fun t => samplePathExpectation T Row (fun ω => vecNorm2
+      (fun i => stochasticBlockState step t X0 ω i - xstar i) ^ 2))
+    a1 c1 ha0 ha1 s fun t ht =>
+      (samplePathConditionalExpectation_tower T Row (base + t) _).symm.trans_le
+        (finiteUniformExpectation_le_affine _ a1 c1 (hstepc t ht))
 
 /-! ## The convergence bound -/
 
@@ -214,10 +304,9 @@ theorem stochasticBlockState_sgdSampleStep_dependsOnPrefix {T : ℕ} {Row : Type
 mini-batch SGD on independent uniform draws with replacement (Algorithm 1,
 line 1).
 
-The sample space consists of the sample paths of `T ≥ M s` draws from the
-finite type `Row`, with the uniform average as expectation. One draw is one
-mini-batch, `gstoch x r` is the mini-batch gradient at `x` for the draw `r`,
-and inner step `t` of outer iteration `h` is
+The sample space consists of the sample paths of `T ≥ M s` draws from `Row`,
+with the uniform average as expectation; `gstoch x r` is the mini-batch
+gradient at `x` for the draw `r`, and inner step `t` of outer iteration `h` is
 `x ↦ x - η gstoch x (ω (h * s + t))`. Let `x̂_0 = x0` and
 `x̂_{h+1} = Φ_h(x̂_h) + e_h` for `h < M`, where `Φ_h` is the composition of the
 `s` inner steps of block `h`. Suppose:
@@ -228,33 +317,25 @@ and inner step `t` of outer iteration `h` is
 * `hX2`: `X` contains a point other than `xstar`, which holds when `xstar` is
   an interior point of `X_R` and `n ≥ 1`;
 * `hηL`: `η ≤ 1/L_F`;
-* `hdrawMean`: for `x ∈ X`, the uniform average of `gstoch x r` over
-  `r : Row` is `gradF x` (unbiasedness, Assumption 5.5);
-* `hdrawVar`: for `x ∈ X`, the uniform average of `‖gstoch x r - gradF x‖₂²`
-  over `r : Row` is at most `σ_F² / b` (variance bound, Assumption 5.5);
+* `hdrawMean`, `hdrawVar`: for `x ∈ X`, the uniform average over `r : Row` of
+  `gstoch x r` is `gradF x`, and that of `‖gstoch x r - gradF x‖₂²` is at most
+  `σ_F² / b` (unbiasedness and variance bound of Assumption 5.5);
 * `hXR`: for `h < M` and `t < s`, the iterate before inner step `t` of block
-  `h` lies in `X` for every sample path (Assumption 5.4 for the exact inner
-  iterates);
-* `herr`: `‖e_h‖₂ ≤ ρ` for every sample path and `h < M`;
-* `headapted`: for `h + 1 < M`, the perturbation `e_h` depends only on the
-  first `(h + 1) s` draws, the draws of blocks `0` to `h`. With the
-  deterministic `x̂_0` this makes `x̂_h` a function of the first `h s` draws for
-  every `h < M`, which is the measurability of `x̂_h` used in Appendix A.4. The
-  perturbation of the last block is not restricted.
+  `h` lies in `X` (Assumption 5.4 for the exact inner iterates);
+* `herr`: `‖e_h‖₂ ≤ ρ` for `h < M`;
+* `hinit`, `headapted`: `x̂_0` is deterministic and, for `h + 1 < M`, `e_h`
+  depends only on the first `(h + 1) s` draws, the draws of blocks `0` to `h`.
+  This makes `x̂_h` a function of the first `h s` draws for `h < M`, which is
+  the measurability of `x̂_h` used in Appendix A.4. The perturbation of the last
+  block is not restricted.
 
 If `χ > 0` and `ω = (1 + χ) (1 - μ η)^s < 1`, then
 
   `E‖x̂_M - x⋆‖₂² ≤ ω^M ‖x0 - x⋆‖₂² + (1 - ω^M) R_χ²`
 
-and `E[F(x̂_M) - F(x⋆)] ≤ (L_F/2) E‖x̂_M - x⋆‖₂²`. The third conjunct combines
-the two bounds.
-
-No hypothesis on conditional expectations remains: the conditions `hsgdLaw`,
-`hunbiased`, and `hvar` of
-`casgd_paper_global_finite_horizon_of_optimization_model` are derived from
-`hdrawMean`, `hdrawVar`, and the adaptedness of the iterates. The conditions
-on `F` and on a single draw, Assumption 5.4 (`hXR`), the perturbation bound
-`herr`, and the deterministic initial iterate `hinit` remain hypotheses. -/
+and `E[F(x̂_M) - F(x⋆)] ≤ (L_F/2) E‖x̂_M - x⋆‖₂²`; the third conjunct combines
+the two bounds. The bounds `hXR` and `herr`, which Assumption 5.4 and
+Theorem 5.8 assume almost surely, are required for every sample path. -/
 theorem casgd_paper_global_finite_horizon_uniform_sampling
     {Row : Type} [Fintype Row] [Nonempty Row] {nloc : ℕ} (T : ℕ)
     (s M batch : ℕ) (η μ σg2 χ ρ LF : ℝ)
@@ -298,7 +379,6 @@ theorem casgd_paper_global_finite_horizon_uniform_sampling
       ∧
     expectedLossGap (samplePathExpectation T Row) F xhat xstar M ≤
         (LF / 2) * paperGlobalDistanceBound x0 xstar μ η σg2 χ ρ batch s M) := by
-  -- Adaptedness of the outer iterates.
   have hxadapted : ∀ h, h < M → DependsOnPrefix (h * s) (xhat h) := by
     intro h
     induction h with
@@ -306,96 +386,102 @@ theorem casgd_paper_global_finite_horizon_uniform_sampling
         intro _ ω ω' _
         rw [hinit ω, hinit ω']
     | succ h ih =>
-        intro hh
+        intro hh ω ω' hω
         have hhM : h < M := Nat.lt_of_succ_lt hh
-        have hblock :=
-          stochasticBlockState_sgdSampleStep_dependsOnPrefix η gstoch (h * s)
-            (xhat h) (ih hhM) s
-        have hlevel : h * s + s = (h + 1) * s := (Nat.succ_mul h s).symm
-        rw [hlevel] at hblock
-        intro ω ω' hω
-        rw [hstep h hhM ω, hstep h hhM ω', hblock ω ω' hω,
-          headapted h hh ω ω' hω]
-  have hinner : ∀ h, h < M → ∀ t,
-      DependsOnPrefix (h * s + t)
-        (stochasticBlockState (fun t => sgdSampleStep η gstoch (h * s + t))
-          t (xhat h)) :=
-    fun h hh t =>
-      stochasticBlockState_sgdSampleStep_dependsOnPrefix η gstoch (h * s)
-        (xhat h) (hxadapted h hh) t
+        have hΦ := stochasticBlockState_sgdSampleStep_dependsOnPrefix η gstoch
+          (h * s) (xhat h) (ih hhM) s
+        rw [← Nat.succ_mul] at hΦ
+        rw [hstep h hhM ω, hstep h hhM ω', hΦ ω ω' hω, headapted h hh ω ω' hω]
   have hlevelT : ∀ h, h < M → ∀ t, t < s → h * s + t < T := by
     intro h hh t ht
     have h1 : (h + 1) * s ≤ M * s := Nat.mul_le_mul_right s hh
-    have h2 : (h + 1) * s = h * s + s := Nat.succ_mul h s
+    rw [Nat.succ_mul] at h1
     omega
-  refine casgd_paper_global_finite_horizon_of_optimization_model
-    (samplePathExpectation T Row) (samplePathIsExpectation T Row)
-    (samplePathConditionalExpectation T Row)
-    (samplePathIsConditionalExpectation T Row)
-    s M batch η μ σg2 χ ρ LF hη hμ hbatch hLF hηL hχ hρ0 hq1
-    F gradF X xhat x0 xstar hSC hSM hmin hxstar hX2
-    (fun h t => sgdSampleStep η gstoch (h * s + t))
-    (fun h t Y ω0 ω i =>
-      gstoch (Y ω0) (samplePathDraw ω (h * s + t)) i - gradF (Y ω0) i)
-    e hinit hstep hXR ?_ ?_ ?_ herr
-  · -- `hsgdLaw`
-    intro h hh t ht ω0
-    apply samplePathConditionalExpectation_congr_prefix
-    intro ω hω
-    have hsame := hinner h hh t ω ω0 hω
-    congr 2
-    funext i
-    show
-      stochasticBlockState (fun t => sgdSampleStep η gstoch (h * s + t))
-            t (xhat h) ω i
-          - η * gstoch
-              (stochasticBlockState
-                (fun t => sgdSampleStep η gstoch (h * s + t)) t (xhat h) ω)
-              (samplePathDraw ω (h * s + t)) i
-          - xstar i = _
-    rw [hsame]
+  have ha1 : 1 - μ * η < 1 := by linarith [mul_pos hμ hη]
+  have ha0 : 0 ≤ 1 - μ * η := by
+    obtain ⟨y, hy, hyne⟩ := hX2
+    have hpos : 0 < vecNorm2 (fun i => y i - xstar i) :=
+      (vecNorm2_nonneg _).lt_of_ne' fun h0 =>
+        hyne (funext fun i => sub_eq_zero.mp ((vecNorm2_eq_zero_iff _).mp h0 i))
+    exact nonneg_of_mul_nonneg_left
+      ((sq_nonneg _).trans (gradient_step_contract_of_optimization_model F gradF X
+        xstar η μ LF hη.le hLF hηL hSC hSM hmin hxstar y hy)) (pow_pos hpos 2)
+  have hχ1 : 0 ≤ 1 + χ := by positivity
+  have hnu : (1 - (1 - μ * η) ^ s) / (1 - (1 - μ * η)) * (η ^ 2 * (σg2 / batch)) =
+      paperVarianceNeighborhood μ η σg2 batch s := by
+    have hb : (batch : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hbatch.ne'
+    unfold paperVarianceNeighborhood
+    field_simp
     ring
-  · -- `hunbiased`
-    intro h hh t ht ω0 i
+  have hblock : ∀ h, h < M →
+      samplePathExpectation T Row (fun ω => vecNorm2 (fun i =>
+        stochasticBlockState (fun t => sgdSampleStep η gstoch (h * s + t))
+          s (xhat h) ω i - xstar i) ^ 2) ≤
+        (1 - μ * η) ^ s * expectedSqDist (samplePathExpectation T Row) xhat xstar h
+          + paperVarianceNeighborhood μ η σg2 batch s := by
+    intro h hh
+    rw [← hnu]
+    refine expected_block_contraction_of_conditional_step_vec_upto
+      (fun t => sgdSampleStep η gstoch (h * s + t)) xstar (1 - μ * η)
+      (η ^ 2 * (σg2 / batch)) ha0 ha1 (h * s) (xhat h) s fun t ht ω0 => ?_
     have hx := hXR h hh t ht ω0
-    rw [samplePathConditionalExpectation_draw T Row (h * s + t)
-      (hlevelT h hh t ht)
-      (fun r =>
-        gstoch
-            (stochasticBlockState
-              (fun t => sgdSampleStep η gstoch (h * s + t)) t (xhat h) ω0) r i
-          - gradF
-              (stochasticBlockState
-                (fun t => sgdSampleStep η gstoch (h * s + t)) t (xhat h) ω0) i)
-      ω0]
-    have hsub : ∀ (a : Row → ℝ) (c : ℝ),
-        finiteUniformExpectation Row (fun r => a r - c) =
-          finiteUniformExpectation Row a - c := by
-      intro a c
-      have hfun : (fun r => a r - c) = fun r => a r + (-c) := by
-        funext r
+    have hprefix := stochasticBlockState_sgdSampleStep_dependsOnPrefix η gstoch
+      (h * s) (xhat h) (hxadapted h hh) t
+    refine (samplePathConditionalExpectation_adapted_draw T Row (h * s + t)
+      (hlevelT h hh t ht) _ hprefix
+      (fun x r => vecNorm2 (fun i => x i - η * gstoch x r i - xstar i) ^ 2)
+      ω0).trans_le ?_
+    exact expected_sgd_step_contraction_from_moments η (1 - μ * η) (σg2 / batch) _
+      xstar _ _
+      (gradient_step_contract_of_optimization_model F gradF X xstar η μ LF
+        hη.le hLF hηL hSC hSM hmin hxstar _ hx)
+      (hdrawMean _ hx) (hdrawVar _ hx)
+  have hrec : ∀ h, h < M →
+      expectedSqDist (samplePathExpectation T Row) xhat xstar (h + 1) ≤
+        (1 + χ) * (1 - μ * η) ^ s
+            * expectedSqDist (samplePathExpectation T Row) xhat xstar h
+          + ((1 + χ) * paperVarianceNeighborhood μ η σg2 batch s
+            + (1 + χ⁻¹) * ρ ^ 2) := by
+    intro h hh
+    have hpoint : ∀ ω, vecNorm2 (fun i => xhat (h + 1) ω i - xstar i) ^ 2 ≤
+        (1 + χ) * vecNorm2 (fun i =>
+          stochasticBlockState (fun t => sgdSampleStep η gstoch (h * s + t))
+            s (xhat h) ω i - xstar i) ^ 2 + (1 + χ⁻¹) * ρ ^ 2 := by
+      intro ω
+      have hfun : (fun i => xhat (h + 1) ω i - xstar i) = fun i =>
+          stochasticBlockState (fun t => sgdSampleStep η gstoch (h * s + t))
+            s (xhat h) ω i - xstar i + e h ω i := by
+        funext i
+        rw [hstep h hh ω]
         ring
-      rw [hfun, finiteUniformExpectation_add, finiteUniformExpectation_const]
-      ring
-    rw [hsub, hdrawMean _ hx i]
-    ring
-  · -- `hvar`
-    intro h hh t ht ω0
-    have hx := hXR h hh t ht ω0
-    rw [samplePathConditionalExpectation_draw T Row (h * s + t)
-      (hlevelT h hh t ht)
-      (fun r =>
-        vecNorm2
-          (fun i =>
-            gstoch
-                (stochasticBlockState
-                  (fun t => sgdSampleStep η gstoch (h * s + t)) t (xhat h) ω0)
-                r i
-              - gradF
-                  (stochasticBlockState
-                    (fun t => sgdSampleStep η gstoch (h * s + t)) t (xhat h)
-                    ω0) i) ^ 2)
-      ω0]
-    exact hdrawVar _ hx
+      have he : vecNorm2 (e h ω) ^ 2 ≤ ρ ^ 2 := by
+        nlinarith [herr h hh ω, vecNorm2_nonneg (e h ω), hρ0]
+      have hχi : 0 ≤ 1 + χ⁻¹ := by positivity
+      rw [hfun]
+      linarith [young_sq_vec (fun i =>
+        stochasticBlockState (fun t => sgdSampleStep η gstoch (h * s + t))
+          s (xhat h) ω i - xstar i) (e h ω) χ hχ, mul_le_mul_of_nonneg_left he hχi]
+    have h1 := finiteUniformExpectation_le_affine _ _ _ hpoint
+    have h2 := mul_le_mul_of_nonneg_left (hblock h hh) hχ1
+    unfold expectedSqDist samplePathExpectation at h2 ⊢
+    linarith
+  have hinit0 : expectedSqDist (samplePathExpectation T Row) xhat xstar 0 =
+      vecNorm2 (fun i => x0 i - xstar i) ^ 2 := by
+    simp only [expectedSqDist, hinit]
+    exact finiteUniformExpectation_const _ _
+  have hdist : expectedSqDist (samplePathExpectation T Row) xhat xstar M ≤
+      paperGlobalDistanceBound x0 xstar μ η σg2 χ ρ batch s M := by
+    have h := global_convergence_upto
+      (expectedSqDist (samplePathExpectation T Row) xhat xstar) _ _
+      (mul_nonneg hχ1 (pow_nonneg ha0 s)) hq1 M hrec
+    rwa [hinit0] at h
+  have hloss : expectedLossGap (samplePathExpectation T Row) F xhat xstar M ≤
+      (LF / 2) * expectedSqDist (samplePathExpectation T Row) xhat xstar M :=
+    (finiteUniformExpectation_le_affine _ (LF / 2) 0 fun ω => by
+      rw [add_zero]
+      exact loss_gap_le_of_smooth F gradF xstar LF hLF hSM hmin (xhat M ω)).trans_eq
+      (add_zero _)
+  exact ⟨hdist, hloss,
+    hloss.trans (mul_le_mul_of_nonneg_left hdist (by positivity))⟩
 
 end SStep.CASGD

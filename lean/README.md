@@ -47,7 +47,7 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
   as in the paper. `KernelInstances`, `CorrectionBound`, and `ResidualKernel`
   show that the rounding model attains the explicit values the paper states.
 - Expectations are uniform averages over sample paths of independent uniform
-  draws with replacement (`FiniteProbability`), the sampling model of
+  draws with replacement (`SamplingModel`), the sampling model of
   Algorithm 1, line 1. One draw is a mini-batch of b row indices.
 
 ## Local error (Section 5.3, Appendix A.1)
@@ -102,7 +102,6 @@ formal statements carry the hypothesis u <= 1/3.
 | `casgd_glm_finite_horizon_mixed_precision` (`GLMConvergence`) | Theorem 5.8 with rho bounding rho_block of Theorem 5.6 | Same conclusions for the GLM objective, with L_sigma in place of L_F; hypotheses listed below |
 | `casgd_glm_finite_horizon_of_block_error` (`GLMConvergence`) | Theorem 5.8 | The same with the per-block error bound \|\|x^(s) computed - x^(s) exact\|\|_2 <= rho as a hypothesis |
 | `casgd_paper_global_finite_horizon_uniform_sampling` (`SamplingModel`) | Theorem 5.8 | Same conclusions for an abstract objective and stochastic gradient with constant L_F; first-order conditions and single-draw moment conditions are hypotheses |
-| `casgd_paper_global_finite_horizon_of_optimization_model` (`OptimizationModel`) | Theorem 5.8 | The same over the abstract expectation interfaces |
 | `glmGradient_lipschitz_of_row_norm_le`, `glm_firstOrderSmooth_of_row_norm_le` (`GLMSmoothness`) | L_F <= L_sigma from Assumptions 5.1 and 5.2 (Appendix A.4) | Same statement |
 | `firstOrderSmooth_of_lipschitz_gradient`, `descent_of_lipschitz_deriv` (`GLMSmoothness`) | Smoothness inequality used in Appendix A.4 | Derived from a Lipschitz gradient |
 | `firstOrderStronglyConvexOn_of_strongly_convex` (`GLMSmoothness`) | Strong convexity inequality used in Appendix A.4 | Derived from the definition of strong convexity on X_R |
@@ -113,8 +112,8 @@ formal statements carry the hypothesis u <= 1/3.
 | `OuterIteration.exists_isExact` (`MiniBatch`) | Existence of the exact inner loop | Derived |
 | `inner_grad_ge_of_strongly_convex`, `grad_sq_le_of_smooth`, `gradient_step_contract_of_optimization_model`, `loss_gap_le_of_smooth` (`OptimizationModel`) | One-step inequalities and the final-loss bound of Appendix A.4 | Same inequalities |
 | `samplePathConditionalExpectation_adapted_draw` (`SamplingModel`) | Fresh samples independent of the previous iterates | Conditional expectation of a function of the current iterate and the next draw is the average over that draw |
-| `paperGlobalDistanceBound`, `paperVarianceNeighborhood` (`GlobalTheorem`) | Right-hand side of Eq. (15), nu_s | Same expressions |
-| `expected_block_contraction_of_conditional_step_vec_upto` (`GlobalTheorem`), `young_sq_vec` (`Assembly`), `global_convergence_upto` (`GlobalConvergence`) | Eq. (24), Young's inequality, unrolling to Eq. (15) | Steps of the proof |
+| `paperGlobalDistanceBound`, `paperVarianceNeighborhood` (`OptimizationModel`) | Right-hand side of Eq. (15), nu_s | Same expressions |
+| `expected_block_contraction_of_conditional_step_vec_upto` (`SamplingModel`), `young_sq_vec`, `global_convergence_upto` (`OptimizationModel`) | Eq. (24), Young's inequality, unrolling to Eq. (15) | Steps of the proof |
 
 Hypotheses of `casgd_glm_finite_horizon_mixed_precision`:
 
