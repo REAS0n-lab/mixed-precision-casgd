@@ -37,8 +37,8 @@ namespace SStep.CASGD
 `E c = c` for constants, so these four properties form the interface.
 
 The properties are required for all functions `Ω → ℝ`. The expectation over a
-finite sample space satisfies them. No instance is constructed in this
-package. -/
+finite sample space satisfies them; `FiniteProbability` constructs that
+instance. -/
 structure IsExpectation {Ω : Type} (E : (Ω → ℝ) → ℝ) : Prop where
   mono : ∀ {X Y : Ω → ℝ}, (∀ ω, X ω ≤ Y ω) → E X ≤ E Y
   add : ∀ X Y : Ω → ℝ, E (fun ω => X ω + Y ω) = E X + E Y

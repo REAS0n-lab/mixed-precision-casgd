@@ -6,6 +6,7 @@ import SStep.CASGD.LocalError
 import SStep.CASGD.GlobalConvergence
 import SStep.CASGD.Assembly
 import SStep.CASGD.GlobalTheorem
+import SStep.CASGD.FiniteProbability
 import SStep.CASGD.Losses
 import SStep.CASGD.RowNorm
 
@@ -21,7 +22,8 @@ the docstrings of this package refer to that paper.
 
 * Convergence (Section 5.4). `casgd_paper_global_finite_horizon` proves the
   expected-distance bound Eq. (15) and the final-loss bound of Theorem 5.8. It
-  is stated over an abstract expectation interface. The per-block perturbation
+  is stated over an abstract expectation interface, which `FiniteProbability`
+  instantiates for uniform draws with replacement. The per-block perturbation
   bound `‖e_h‖₂ ≤ ρ` and the consequences of Assumption 5.5 used in the proof
   are hypotheses.
 * Local error (Section 5.3, Appendix A.1). The package proves components of the
@@ -61,6 +63,8 @@ enters as a hypothesis, as in the paper.
 * `Assembly`: a Frobenius bound on `K_s`, Young's inequality, the one-step and
   block contractions of mini-batch SGD, and the expected-distance recursion.
 * `GlobalTheorem`: the convergence bound of Theorem 5.8.
+* `FiniteProbability`: an instance of the expectation interfaces for uniform
+  draws with replacement, and the convergence bound stated for it.
 * `Losses`: the constants of Assumption 5.2 for linear and logistic regression
   and the residual rounding bound of Lemma A.3(i).
 * `RowNorm`: the bounds `‖Y‖₂ ≤ √(sb)` and `‖Yᵀ‖₂ ≤ √(sb)` of Assumption 5.1

@@ -35,14 +35,17 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
 - The AllReduce bound of Assumption 5.3 enters as a hypothesis, as in the
   paper.
 - Expectations are taken through two abstract interfaces, `IsExpectation` and
-  `IsConditionalExpectation`. The package constructs no probability space and
-  no instance of either interface.
+  `IsConditionalExpectation`. `FiniteProbability` constructs an instance of
+  both for independent uniform draws with replacement from a finite set, the
+  sampling model of Algorithm 1, line 1.
 
 ## Convergence (Section 5.4, Appendix A.4)
 
 | Lean (module) | Paper | Relation |
 |---|---|---|
 | `casgd_paper_global_finite_horizon` (`GlobalTheorem`) | Theorem 5.8: Eq. (15) and the final-loss bound | Same conclusions under different hypotheses; see below |
+| `casgd_paper_global_finite_horizon_sample_paths` (`FiniteProbability`) | Theorem 5.8 | The same statement with the expectation taken over uniform draws with replacement; the hypotheses on the iteration are unchanged |
+| `samplePathIsExpectation`, `samplePathIsConditionalExpectation` (`FiniteProbability`) | Sampling model of Algorithm 1, line 1 | Instance of the two expectation interfaces |
 | `paperGlobalDistanceBound` (`GlobalTheorem`) | Right-hand side of Eq. (15) | Same expression |
 | `paperVarianceNeighborhood` (`GlobalTheorem`), `paper_nu_s_eq_geometric_variance` (`Assembly`) | nu_s of Theorem 5.8 | Same quantity; closed form proved |
 | `expected_block_contraction_of_conditional_step_vec_upto` (`GlobalTheorem`) and its variants in `Assembly` | Exact block contraction, Eq. (24) | Unconditional expectation and generic constants; the one-step contraction is a hypothesis |

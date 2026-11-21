@@ -13,7 +13,7 @@ Eq. (15) and the final-loss bound. `paperVarianceNeighborhood` and
 The hypotheses differ from those of Theorem 5.8 as follows.
 
 * Expectations are taken through the abstract interfaces `IsExpectation` and
-  `IsConditionalExpectation`. No probability space is constructed.
+  `IsConditionalExpectation`. `FiniteProbability` constructs an instance.
 * The exact block map `Φ_h` is the composition of `s` inner steps. Each inner
   step is required to agree with a mini-batch SGD step `x - η (grad + noise)`
   in the conditional expectation of the squared distance to `x⋆` (`hsgdLaw`).

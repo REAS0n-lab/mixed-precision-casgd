@@ -377,7 +377,7 @@ constants. Appendix A.4 conditions on the sample history of the preceding
 blocks; here the levels are indexed by inner steps.
 
 As for `IsExpectation`, the properties are required for all functions `Ω → ℝ`,
-and no instance is constructed in this package. -/
+and `FiniteProbability` constructs an instance. -/
 structure IsConditionalExpectation {Ω : Type} (E : (Ω → ℝ) → ℝ)
     (CE : ℕ → (Ω → ℝ) → Ω → ℝ) : Prop where
   tower : ∀ k X, E (CE k X) = E X
