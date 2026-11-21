@@ -1,0 +1,43 @@
+#!/bin/bash
+# Slurm template for one solver run with one MPI rank per GPU and four GPUs
+# per node. Replace every <PLACEHOLDER>; set --nodes to P / 4.
+#
+#SBATCH --job-name=casgd
+#SBATCH --account=<ACCOUNT>
+#SBATCH --qos=<QOS>
+#SBATCH --constraint=<GPU_CONSTRAINT>
+#SBATCH --nodes=<NODES>
+#SBATCH --ntasks-per-node=4
+#SBATCH --gpus-per-node=4
+#SBATCH --cpus-per-task=16
+#SBATCH --time=<HH:MM:SS>
+#SBATCH --output=<LOG_DIR>/%x-%j.out
+
+set -euo pipefail
+
+# Load the compiler, CUDA toolkit, MPI, and NCCL used for the build, for
+# example with `module load` or by sourcing a site script.
+# <ENVIRONMENT_SETUP>
+
+BUILD_DIR=<BUILD_DIR>          # directory containing the solver binaries
+BIN=ca_sgd_bf16                # see the top-level README for the binary names
+P=$(( SLURM_JOB_NUM_NODES * 4 ))
+
+# NCCL transport settings used for the paper's runs on NERSC Perlmutter.
+# They are specific to that system; remove or adapt them elsewhere.
+export NCCL_NET="AWS Libfabric"
+export NCCL_CROSS_NIC=2
+export NCCL_SOCKET_IFNAME=hsn
+export NCCL_NET_GDR_LEVEL=0
+export NCCL_GRAPH_REGISTER=0
+export FI_CXI_DISABLE_HOST_REGISTER=1
+export OMP_NUM_THREADS=1
+unset MPICH_GPU_SUPPORT_ENABLED NCCL_PROTO NCCL_ALGO
+
+# Each rank selects GPU (SLURM_LOCALID mod device count), so every rank must
+# see all four GPUs of its node: use --gpus-per-node, not --gpus-per-task.
+srun -N "${SLURM_JOB_NUM_NODES}" -n "${P}" --ntasks-per-node=4 \
+     --gpus-per-node=4 --cpus-per-task=16 --cpu-bind=cores \
+     "${BUILD_DIR}/${BIN}" \
+     --m 1000000 --n 9984 --b 32 --s 16 --H 200 --eta 1.0 \
+     --seed 42 --loss logistic --log-every 201
