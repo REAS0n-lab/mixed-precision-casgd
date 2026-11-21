@@ -1,5 +1,4 @@
-import SStep.CASGD.PerSourceBounds
-import SStep.CASGD.CombinedSourceBounds
+import SStep.CASGD.VectorBounds
 import SStep.CASGD.BlockStructure
 import SStep.CASGD.Nilpotent
 import SStep.CASGD.LocalError
@@ -13,7 +12,6 @@ import SStep.CASGD.MixedPrecisionTheorem
 import SStep.CASGD.KernelInstances
 import SStep.CASGD.Losses
 import SStep.CASGD.ResidualKernel
-import SStep.CASGD.RowNorm
 import SStep.CASGD.GlobalConvergence
 import SStep.CASGD.Assembly
 import SStep.CASGD.GlobalTheorem
@@ -96,11 +94,10 @@ Local error:
 * `FirstOrder`: the first-order expansion Eq. (12) and the grouping Eq. (13).
 * `KernelInstances`: Eq. (1), Eq. (3), and the explicit bound of
   Assumption 5.3.
-* `PerSourceBounds`, `CombinedSourceBounds`: 2-norm rounding and storage
-  bounds for a GEMV and a GEMM in one format.
+* `VectorBounds`: elementary 2-norm bounds, and `‖Y‖₂ ≤ √(sb)` under
+  Assumption 5.1.
 * `Losses`, `ResidualKernel`: the constants of Assumption 5.2 for linear and
   logistic regression, and Lemma A.3.
-* `RowNorm`: `‖Y‖₂ ≤ √(sb)` under Assumption 5.1.
 
 Convergence:
 

@@ -94,12 +94,6 @@ for u = 1/2 the bound Eq. (23) fails in the rounding model. The formal
 statements therefore assume u <= 1/3, which holds for every floating-point
 format.
 
-The older statements `margin_source_bound`, `gram_source_bound`
-(`CombinedSourceBounds`), `bf16_fp32_dotProduct_error` (`RowNorm`), and
-`logisticRoundedResidual_error_le` (`Losses`) prove related bounds in a
-different form (one product over all columns, both operands converted, a
-kernel with an exact sigmoid). The statements in the tables supersede them.
-
 ## Convergence (Section 5.4, Appendix A.4)
 
 | Lean (module) | Paper | Relation |

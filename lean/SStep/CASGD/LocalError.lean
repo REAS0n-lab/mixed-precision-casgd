@@ -85,7 +85,7 @@ If `β` bounds the operator 2-norm of `Yᵀ` (`Yt`), then
 
 This is the first inequality after Eq. (22) in the proof of Theorem 5.6, with
 `β` in place of `‖Y‖₂`. Under Assumption 5.1, `β = √(sb)` is admissible
-(`rectOpNorm2Le_transpose_sqrt_of_row_norm_le`). -/
+(`OuterIteration.rectOpNorm2_abs_Y_le_sqrt` in `Norms`). -/
 theorem master_decomposition_rect {n p : ℕ} (α β : ℝ) (hα : 0 ≤ α)
     (Yt : Fin n → Fin p → ℝ) (eps : Fin p → ℝ)
     (e_outer e_AXPY errVec : Fin n → ℝ)

@@ -1,6 +1,6 @@
 -- SStep/CASGD/BlockStructure.lean
 
-import SStep.CASGD.CombinedSourceBounds
+import SStep.CASGD.VectorBounds
 
 /-!
 # Strict block lower triangular part

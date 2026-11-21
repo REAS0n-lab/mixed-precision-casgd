@@ -1,8 +1,10 @@
 -- SStep/CASGD/GLMSmoothness.lean
 
 import SStep.CASGD.OptimizationModel
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import SStep.CASGD.LocalModel
-import SStep.CASGD.RowNorm
 
 /-!
 # Assumption 5.5 in its stated form implies the first-order hypotheses of Theorem 5.8

@@ -1,6 +1,7 @@
 -- SStep/CASGD/KernelInstances.lean
 
 import SStep.CASGD.LocalModel
+import LeanFpAnalysis.FP.Algorithms.DotProduct
 
 /-!
 # Kernel factors and collective coefficients attained under the rounding model
@@ -124,10 +125,7 @@ With the converted operands of `convertedKernel_error` and the inner product
 accumulated in the model `fp32` with `q u_32 < 1`,
 
   `|fl_32(x'ᵀw') - xᵀw| ≤ γ̄_{q,c} |x|ᵀ|w|`,
-  `γ̄_{q,c} = (1 + u_BF16)^c (1 + γ_q^{(u_32)}) - 1`.
-
-For `c = 2` this is the bound of `bf16_fp32_dotProduct_error` with `|x'|ᵀ|w'|`
-bounded by `(1 + u_BF16)² |x|ᵀ|w|`. -/
+  `γ̄_{q,c} = (1 + u_BF16)^c (1 + γ_q^{(u_32)}) - 1`. -/
 theorem fl_dotProduct_converted_error (fp32 : FPModel) {q : ℕ} (x w x' w' : Fin q → ℝ)
     (a a' u16 : ℝ) (c : ℕ) (hc : (1 + a) * (1 + a') ≤ (1 + u16) ^ c)
     (hx : ∀ k, |x' k - x k| ≤ a * |x k|) (hw : ∀ k, |w' k - w k| ≤ a' * |w k|)

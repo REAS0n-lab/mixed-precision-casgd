@@ -18,12 +18,8 @@ file proves these properties for the two losses that satisfy Assumption 5.2.
 * Logistic regression, `δ(r, y) = y (1 - sigmoid(y r))`: `L_σ = 1/4` and
   `D_δ = 1` for labels with `|y| ≤ 1`, in particular `y ∈ {-1, +1}`.
 
-For the logistic residual the file also bounds the rounding error of a kernel
-that rounds two multiplications and one subtraction and evaluates the sigmoid
-exactly (`logisticRoundedResidual_error_le`). This is not the kernel of
-Lemma A.3(ii), which evaluates the exponential with a relative error `φ_exp`
-and performs a rounded division. `ResidualKernel` proves Lemma A.3(ii) and
-(iii) for that kernel.
+`ResidualKernel` proves Lemma A.3 for the residual kernels, including the
+logistic kernel of Eq. (23).
 
 `ResidualLipschitzModel` and `ResidualOperatingModel` bundle a residual with
 these constants.
@@ -109,8 +105,8 @@ theorem leastSquaresRoundedResidual_error_le_Ddelta (fp : FPModel) (y r Ddelta :
 
 /-- Vector form. If `e_resid` is the error of the rounded subtraction in each
 component (`hround`) and every exact residual is bounded by `D_δ`, then
-`|e_resid i| ≤ 1 * u * D_δ` for all `i`. This is the componentwise hypothesis
-of `residual_source_bound` with `C_δ = 1`. -/
+`|e_resid i| ≤ 1 * u * D_δ` for all `i`. This is the componentwise bound of
+Assumption 5.2 with `C_δ = 1`. -/
 theorem leastSquaresResidual_rounding_error_bound {n : ℕ} (fp : FPModel)
     (y z e_resid : Fin n → ℝ) (Ddelta : ℝ)
     (hround : ∀ i, e_resid i =
@@ -199,14 +195,6 @@ in Section 3.1 as `y / (1 + exp(y r))`. -/
 noncomputable def logisticResidual (y r : ℝ) : ℝ :=
   y * (1 - Real.sigmoid (y * r))
 
-/-- A rounded logistic residual kernel: the two multiplications by `y` and the
-subtraction from `1` are rounded, and the sigmoid is evaluated exactly. It
-differs from the kernel of Lemma A.3(ii), which computes
-`y (1 - 1/(1 + exp(-y z)))` with a rounded exponential and a rounded
-division. -/
-noncomputable def logisticRoundedResidual (fp : FPModel) (y r : ℝ) : ℝ :=
-  fp.fl_mul y (fp.fl_sub 1 (Real.sigmoid (fp.fl_mul y r)))
-
 /-- The sigmoid is `1/4`-Lipschitz on `ℝ`. -/
 noncomputable def sigmoidLipschitz :
     LipschitzWith ((1 / 4 : ℝ).toNNReal) Real.sigmoid := by
@@ -287,129 +275,6 @@ theorem logisticResidual_abs_le_one_binary (y : ℝ) (hy : y = -1 ∨ y = 1) (r 
   have hyabs : |y| ≤ 1 := by
     rcases hy with hy | hy <;> simp [hy]
   exact logisticResidual_abs_le_one y hyabs r
-
-/-- Rounding error of `logisticRoundedResidual`. For `|y| ≤ 1`, `|r| ≤ R`, and
-`u ≤ 1`,
-
-  `|fl(δ) - δ| ≤ (3 + R/4) u`,
-
-that is, the residual-kernel bound of Assumption 5.2 with `C_δ = 3 + R/4`,
-`D_δ = 1`, and `u_σ = fp.u`. The bound holds for the kernel with an exact
-sigmoid defined above. It does not cover a rounded exponential or a rounded
-division and is not the bound of Lemma A.3(ii), Eq. (23). -/
-theorem logisticRoundedResidual_error_le (fp : FPModel) (y r R : ℝ)
-    (hy : |y| ≤ 1) (hr : |r| ≤ R) (hu : fp.u ≤ 1) :
-    |logisticRoundedResidual fp y r - logisticResidual y r| ≤
-      (3 + R / 4) * fp.u * 1 := by
-  rcases fp.model_mul y r with ⟨δm, hδm, hmul_arg⟩
-  rcases fp.model_sub 1 (Real.sigmoid (fp.fl_mul y r)) with ⟨δs, hδs, hsub⟩
-  rcases fp.model_mul y (fp.fl_sub 1 (Real.sigmoid (fp.fl_mul y r))) with
-    ⟨δo, hδo, hmul_out⟩
-  let t : ℝ := y * r
-  let that : ℝ := fp.fl_mul y r
-  let shat : ℝ := Real.sigmoid that
-  let a : ℝ := 1 - Real.sigmoid t
-  let ahat : ℝ := fp.fl_sub 1 shat
-  have hthat : that = t * (1 + δm) := by
-    simpa [that, t] using hmul_arg
-  have hahat : ahat = (1 - shat) * (1 + δs) := by
-    simpa [ahat, shat] using hsub
-  have hout :
-      logisticRoundedResidual fp y r = (y * ahat) * (1 + δo) := by
-    simpa [logisticRoundedResidual, ahat, shat] using hmul_out
-  have hsig_abs : |1 - shat| ≤ 1 := by
-    have h0 : 0 ≤ shat := Real.sigmoid_nonneg _
-    have h1 : shat ≤ 1 := Real.sigmoid_le_one _
-    have hterm0 : 0 ≤ 1 - shat := by linarith
-    rw [abs_of_nonneg hterm0]
-    linarith
-  have hδs_abs : |1 + δs| ≤ 1 + fp.u := by
-    calc
-      |1 + δs| ≤ |(1 : ℝ)| + |δs| := abs_add_le _ _
-      _ = 1 + |δs| := by norm_num
-      _ ≤ 1 + fp.u := by simpa [add_comm] using add_le_add_left hδs 1
-  have hahat_abs : |ahat| ≤ 1 + fp.u := by
-    calc
-      |ahat| = |(1 - shat) * (1 + δs)| := by rw [hahat]
-      _ = |1 - shat| * |1 + δs| := abs_mul _ _
-      _ ≤ 1 * (1 + fp.u) := by
-            exact mul_le_mul hsig_abs hδs_abs (abs_nonneg _) (by norm_num)
-      _ = 1 + fp.u := by ring
-  have harg_abs : |t - that| ≤ fp.u * R := by
-    calc
-      |t - that| = |-(t * δm)| := by
-        rw [hthat]
-        ring_nf
-      _ = |t| * |δm| := by rw [abs_neg, abs_mul]
-      _ ≤ |t| * fp.u := mul_le_mul_of_nonneg_left hδm (abs_nonneg _)
-      _ ≤ R * fp.u := by
-            have ht_abs : |t| ≤ R := by
-              calc
-                |t| = |y| * |r| := by
-                  change |y * r| = |y| * |r|
-                  rw [abs_mul]
-                _ ≤ 1 * R := mul_le_mul hy hr (abs_nonneg _) (by linarith)
-                _ = R := by ring
-            exact mul_le_mul_of_nonneg_right ht_abs fp.u_nonneg
-      _ = fp.u * R := by ring
-  have hsig_diff : |Real.sigmoid t - shat| ≤ (1 / 4 : ℝ) * (fp.u * R) := by
-    calc
-      |Real.sigmoid t - shat| ≤ (1 / 4 : ℝ) * |t - that| := by
-        simpa [shat, abs_sub_comm] using sigmoid_lipschitz_abs t that
-      _ ≤ (1 / 4 : ℝ) * (fp.u * R) := by
-        exact mul_le_mul_of_nonneg_left harg_abs (by norm_num)
-  have hahat_err : |ahat - a| ≤ (1 / 4 : ℝ) * (fp.u * R) + fp.u := by
-    calc
-      |ahat - a|
-          = |(Real.sigmoid t - shat) + δs * (1 - shat)| := by
-              rw [hahat]
-              dsimp [a]
-              congr 1
-              ring
-      _ ≤ |Real.sigmoid t - shat| + |δs * (1 - shat)| := abs_add_le _ _
-      _ = |Real.sigmoid t - shat| + |δs| * |1 - shat| := by rw [abs_mul]
-      _ ≤ (1 / 4 : ℝ) * (fp.u * R) + fp.u * 1 := by
-            exact add_le_add hsig_diff
-              (mul_le_mul hδs hsig_abs (abs_nonneg _) fp.u_nonneg)
-      _ = (1 / 4 : ℝ) * (fp.u * R) + fp.u := by ring
-  have hround_split :
-      |logisticRoundedResidual fp y r - logisticResidual y r| ≤
-        fp.u * (1 + fp.u) + ((1 / 4 : ℝ) * (fp.u * R) + fp.u) := by
-    calc
-      |logisticRoundedResidual fp y r - logisticResidual y r|
-          = |(y * ahat) * (1 + δo) - y * a| := by
-              rw [hout]
-              dsimp [logisticResidual, a, t]
-      _ = |y * ahat * δo + y * (ahat - a)| := by ring_nf
-      _ ≤ |y * ahat * δo| + |y * (ahat - a)| := abs_add_le _ _
-      _ = |y| * |ahat| * |δo| + |y| * |ahat - a| := by
-            rw [abs_mul, abs_mul, abs_mul]
-      _ ≤ 1 * (1 + fp.u) * fp.u + 1 * |ahat - a| := by
-            have hyahat : |y| * |ahat| ≤ 1 * (1 + fp.u) :=
-              mul_le_mul hy hahat_abs (abs_nonneg _) (by norm_num)
-            have hleft : |y| * |ahat| * |δo| ≤ 1 * (1 + fp.u) * fp.u :=
-              mul_le_mul hyahat hδo (abs_nonneg _) (by nlinarith [fp.u_nonneg])
-            have hright := mul_le_mul_of_nonneg_right hy (abs_nonneg (ahat - a))
-            linarith
-      _ ≤ fp.u * (1 + fp.u) + ((1 / 4 : ℝ) * (fp.u * R) + fp.u) := by
-            nlinarith [hahat_err]
-  calc
-    |logisticRoundedResidual fp y r - logisticResidual y r|
-        ≤ fp.u * (1 + fp.u) + ((1 / 4 : ℝ) * (fp.u * R) + fp.u) := hround_split
-    _ ≤ (3 + R / 4) * fp.u * 1 := by
-          nlinarith [fp.u_nonneg, hu]
-
-/-- Vector form of `logisticRoundedResidual_error_le` for labels `|y_i| ≤ 1`
-and margins `|z_i| ≤ R`. -/
-theorem logisticResidual_rounding_error_bound_operating {n : ℕ} (fp : FPModel)
-    (y z e_resid : Fin n → ℝ) (R : ℝ)
-    (hy : ∀ i, |y i| ≤ 1) (hz : ∀ i, |z i| ≤ R) (hu : fp.u ≤ 1)
-    (hround : ∀ i, e_resid i =
-      logisticRoundedResidual fp (y i) (z i) - logisticResidual (y i) (z i)) :
-    ∀ i, |e_resid i| ≤ (3 + R / 4) * fp.u * 1 := by
-  intro i
-  rw [hround i]
-  exact logisticRoundedResidual_error_le fp (y i) (z i) R (hy i) (hz i) hu
 
 /-- Componentwise form of `logisticResidual_lipschitz` for labels with
 `|y_i| ≤ 1`. -/
