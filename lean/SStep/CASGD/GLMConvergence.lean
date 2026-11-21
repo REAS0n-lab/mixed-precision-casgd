@@ -87,8 +87,8 @@ theorem casgd_glm_finite_horizon_of_block_error
     (hT : M * s ≤ T) (hη : 0 < η) (hμ : 0 < μ) (hLσ : 0 < Lσ) (hηL : η ≤ 1 / Lσ)
     (hχ : 0 < χ) (hρ0 : 0 ≤ ρ) (hq1 : (1 + χ) * (1 - μ * η) ^ s < 1)
     (hrow : ∀ i, vecNorm2 (A i) ≤ 1)
-    (hℓ : ∀ y r, HasDerivAt (fun r => ℓ r y) (-(δ r y)) r)
-    (hδ : ∀ y r r', |δ r y - δ r' y| ≤ Lσ * |r - r'|)
+    (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
+    (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ Lσ * |r - r'|)
     (hsc : ∀ x ∈ {x : Fin n → ℝ | vecNorm2 x ≤ Rad},
       ∀ y ∈ {x : Fin n → ℝ | vecNorm2 x ≤ Rad}, ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
         glmObjective ℓ A yv (fun k => x k + t * (y k - x k)) ≤
@@ -135,9 +135,9 @@ theorem casgd_glm_finite_horizon_of_block_error
     (glmObjective ℓ A yv) (glmGradient δ A yv) {x : Fin n → ℝ | vecNorm2 x ≤ Rad}
     xhat x0 xstar
     (firstOrderStronglyConvexOn_of_strongly_convex _ _ _ μ hsc
-      (fun x _ h => glmObjective_hasDerivAt_line ℓ δ hℓ A yv x h))
-    (glm_firstOrderSmooth_of_row_norm_le (Nat.pos_of_ne_zero (NeZero.ne m)) ℓ δ Lσ hℓ hδ
-      A hrow yv)
+      (fun x _ h => glmObjective_hasDerivAt_line ℓ δ A yv hℓ x h))
+    (glm_firstOrderSmooth_of_row_norm_le (Nat.pos_of_ne_zero (NeZero.ne m)) ℓ δ Lσ hLσ.le
+      A hrow yv hℓ hδ)
     hmin hxstar.le (exists_mem_ball_ne_of_norm_lt hn Rad xstar hxstar)
     (glmBatchGradient δ A yv b)
     (fun x _ i => glmBatchGradient_unbiased δ A yv hb x i)
@@ -191,8 +191,8 @@ theorem casgd_glm_finite_horizon_mixed_precision
     (hT : M * s ≤ T) (hη : 0 < η) (hμ : 0 < μ) (hLσ : 0 < R.Lσ) (hηL : η ≤ 1 / R.Lσ)
     (hχ : 0 < χ) (hρ0 : 0 ≤ ρ) (hq1 : (1 + χ) * (1 - μ * η) ^ s < 1)
     (hrow : ∀ i, vecNorm2 (A i) ≤ 1)
-    (hℓ : ∀ y r, HasDerivAt (fun r => ℓ r y) (-(δ r y)) r)
-    (hδ : ∀ y r r', |δ r y - δ r' y| ≤ R.Lσ * |r - r'|)
+    (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
+    (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ R.Lσ * |r - r'|)
     (hsc : ∀ x ∈ {x : Fin n → ℝ | vecNorm2 x ≤ Rad},
       ∀ y ∈ {x : Fin n → ℝ | vecNorm2 x ≤ Rad}, ∀ t : ℝ, 0 ≤ t → t ≤ 1 →
         glmObjective ℓ A yv (fun k => x k + t * (y k - x k)) ≤
@@ -230,10 +230,11 @@ theorem casgd_glm_finite_horizon_mixed_precision
   have hα : 0 ≤ D.α := by
     rw [hS.step]
     exact div_nonneg hη.le (Nat.cast_nonneg b)
-  have hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ R.Lσ * |r - r'| := by
-    intro y r r'
-    rw [hS.residual]
-    exact hδ y r r'
+  have hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'| := by
+    intro i r r'
+    rw [hS.residual, hS.labels i]
+    exact hδ _ r r'
   exact ⟨D, hS, hE, hx, hxh,
     le_trans (D.mixed_precision_local_error_paper R zmax hs hR hα hLip hE hC hz hτ).2 hρ⟩
 

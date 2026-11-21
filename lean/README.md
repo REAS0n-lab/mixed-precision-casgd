@@ -119,7 +119,9 @@ Hypotheses of `casgd_glm_finite_horizon_mixed_precision`:
 
 - Data and loss. Rows of A have 2-norm at most 1 (Assumption 5.1). The loss
   l(r, y) is differentiable in the margin with derivative -delta(r, y), and
-  delta is L_sigma-Lipschitz in the margin (Assumption 5.2).
+  delta is L_sigma-Lipschitz in the margin for every label of the data set
+  (Assumption 5.2). For logistic regression with labels in {-1, +1},
+  `logisticResidual_lipschitz_binary` gives L_sigma = 1/4.
 - Objective. F is mu_F-strongly convex on X_R = {x : ||x||_2 <= R}, in the
   standard form F(x + t(y - x)) <= (1 - t) F(x) + t F(y) - (mu_F / 2) t (1 - t)
   ||y - x||^2. x* minimizes F over R^n and ||x*||_2 < R. There is at least
@@ -148,11 +150,20 @@ path; on the finite model every sample path has positive probability.
   |z^| <= z_max, strong convexity on X_R, a minimizer in the interior of X_R,
   and a variance bound. The package does not establish them for a data set or
   a recipe.
-- That an implementation satisfies the requirements of `IsComputed`. The
-  package shows that sequentially accumulated kernels, a reduction tree, and
-  the correction and residual arithmetic of the paper satisfy them under the
-  rounding model. It does not model a GPU library, an MPI or NCCL collective,
-  or the device exponential, and phi_exp of Lemma A.3 is symbolic.
+- For the convergence theorem: one rho with rho_block <= rho on every block
+  and sample path, a deterministic initial iterate, and iterates x^_h that
+  depend only on the draws of blocks 0 to h - 1.
+- Sign and size conditions: the coefficients of `KernelParams` are
+  nonnegative (`KernelParams.Nonneg`), alpha >= 0, s >= 1, and b >= 1.
+- That an implementation satisfies the requirements of `IsComputed`. Under
+  the rounding model the package derives the margin kernel and margin
+  AllReduce requirements (sequentially accumulated dot products, a reduction
+  tree), the correction requirement row by row from the arithmetic of
+  Eq. (18), and the residual bounds of Lemma A.3. The Gram matrix and
+  descent-direction kernel requirements and the two-rounding weight update
+  are not derived. The package does not model a GPU library, an MPI or NCCL
+  collective, or the device exponential, and phi_exp of Lemma A.3 is
+  symbolic.
 - The values of the rounding-model parameters for a format (for example
   u_BF16 = 2^-8) and the reduction-length conditions n_loc u < 1, s b u < 1,
   (s - 1) b u_c < 1, which appear as hypotheses where they are used.

@@ -12,7 +12,7 @@ the first case of Lemma A.3(i), one rounded subtraction of representable
 operands. This file proves the remaining parts.
 
 * Output store (`storedResidual_error_le`). A store at unit roundoff `u`
-  follows the storage model of Section 2, `|stored - c| ≤ u |c|`. If
+  follows the storage model of Section 3.2, `|stored - c| ≤ u |c|`. If
   `|c - δ| ≤ E` and `|δ| ≤ D`, then `|stored - δ| ≤ (1 + u) E + u D`.
 * Lemma A.3(i), conversion case (`leastSquaresConvertedResidual_error_le`):
   subtraction at `u'`, store at `u`, `|fl(δ) - δ| ≤ (u' + u + u' u) D_δ`, and
@@ -40,7 +40,7 @@ open scoped BigOperators
 
 /-- Error of a stored residual. Let `c` approximate `δ` with `|c - δ| ≤ E`, let
 `|δ| ≤ D`, and let `stored` be `c` stored at unit roundoff `u ≥ 0`, that is,
-`|stored - c| ≤ u |c|` (the storage model of Section 2; a hypothesis). Then
+`|stored - c| ≤ u |c|` (the storage model of Section 3.2; a hypothesis). Then
 
   `|stored - δ| ≤ (1 + u) E + u D`.
 

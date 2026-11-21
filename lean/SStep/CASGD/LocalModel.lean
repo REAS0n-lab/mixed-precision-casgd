@@ -50,7 +50,7 @@ noncomputable def rectOpNorm2 {m n : ℕ} (M : Fin m → Fin n → ℝ) : ℝ :=
 
 /-! ## Correction coefficients -/
 
-/-- Coefficients of the correction error of line 9 of Algorithm 1. The
+/-- Coefficients of the correction error of line 11 of Algorithm 1. The
 correction requirement `OuterIteration.IsComputed.correction` reads, for a row
 `i` of inner step `j = i / b`,
 

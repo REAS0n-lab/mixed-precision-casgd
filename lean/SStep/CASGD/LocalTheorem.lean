@@ -260,7 +260,8 @@ Eq. (20). The entrywise bound `hii` of Lemma A.1(ii) on `Ĝ - G`, the Lipschitz
 property `hLip`, and the correction bound `hiii` of Lemma A.1(iii) are
 hypotheses. -/
 theorem residual_history_recursion (R : KernelParams) (hR : R.Nonneg) (hα : 0 ≤ D.α)
-    (hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ R.Lσ * |r - r'|)
+    (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'|)
     (hex : D.IsExact)
     (hii : ∀ i j, |D.Ghat i j - D.G i j| ≤ R.θG * D.H i j)
     (hiii : ∀ i,
@@ -343,7 +344,8 @@ the Lipschitz property `hLip`, the operator-norm bounds `hKs` and `hH`, and
 `τ < 1` are hypotheses. -/
 theorem residual_history_error_le (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
-    (hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ R.Lσ * |r - r'|)
+    (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'|)
     (hex : D.IsExact) (hcomp : D.IsComputed R zmax)
     (hz : ∀ i, |D.zhat i| ≤ zmax)
     (hKs0 : 0 ≤ Ks)
@@ -522,7 +524,8 @@ bounds `hKs`, `hH`, `hY`, `hβ` by which `Ks`, `nH`, `nY`, `βY` dominate `K_s`,
 these four scalars. -/
 theorem local_error_of_kernel_bounds (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
-    (hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ R.Lσ * |r - r'|)
+    (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'|)
     (hex : D.IsExact) (hcomp : D.IsComputed R zmax)
     (hz : ∀ i, |D.zhat i| ≤ zmax)
     (hKs0 : 0 ≤ Ks)

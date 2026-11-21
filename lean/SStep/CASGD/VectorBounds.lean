@@ -12,8 +12,8 @@ import LeanFpAnalysis.FP.Analysis.MatrixAlgebra
 * `scaled_error_vecNorm2`: a componentwise bound `|e_i| ≤ c S_i` gives
   `‖e‖₂ ≤ c ‖S‖₂`.
 * `mul_storage_error`: the product of two stored scalars, each with relative
-  error at most `u`, has relative error at most `2u + u²`. This is the storage
-  term `ξ_A` of Lemma A.1(ii).
+  error at most `u`, has relative error at most `2u + u²`. This is the factor
+  `(1 + u_A)² - 1` in the proof of Lemma A.1(ii).
 * `rectOpNorm2Le_sqrt_card_of_row_norm_le`: if every row of `Y ∈ ℝ^{m×n}` has
   2-norm at most `1`, then `‖Y v‖₂ ≤ √m ‖v‖₂`. For a sampled block, `m = sb`,
   and this is the bound `‖Y‖₂ ≤ √(sb)` of Assumption 5.1.

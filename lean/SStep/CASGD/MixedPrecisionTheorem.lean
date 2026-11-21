@@ -21,8 +21,11 @@ The hypotheses on the computed quantities are the requirements of
 `OuterIteration.IsComputed`: the storage model, the kernel-factor requirement
 Eq. (2), the AllReduce requirement Eq. (5), the correction requirement in the
 coefficients of `CorrectionCoeffs`, Assumption 5.2 for the residual kernel, and
-the two-rounding weight update. `KernelInstances`, `CorrectionBound`, and
-`ResidualKernel` show how these requirements follow from the rounding model.
+the two-rounding weight update. Under the rounding model, `KernelInstances`
+derives the margin kernel and margin AllReduce requirements, `CorrectionBound`
+derives the correction requirement row by row from the arithmetic of Eq. (18),
+and `ResidualKernel` proves the residual bounds of Lemma A.3. The Gram matrix
+and descent-direction kernels are not instantiated.
 Lemma A.1(i), (ii), (v) are proved in `KernelBounds`, Lemma A.1(iii) in
 `CorrectionBound`, and Lemma A.1(iv), (vi) and the feedback and assembly steps
 in `LocalTheorem`.
@@ -42,7 +45,9 @@ of the four norms.
 
 Let `D` be one outer iteration whose exact quantities satisfy `IsExact` and
 whose computed quantities satisfy `IsComputed R zmax`, let the residual be
-`L_σ`-Lipschitz in the margin (Assumption 5.2), and let every computed
+`L_σ`-Lipschitz in the margin for every label of the block (Assumption 5.2;
+`logisticResidual_lipschitz_binary` gives `L_σ = 1/4` for labels in
+`{-1, +1}`), and let every computed
 corrected margin satisfy `|ẑ_i| ≤ z_max`. Let `Ks`, `nY`, `βY` be nonnegative
 numbers and `nH` a number with
 
@@ -56,12 +61,14 @@ for all `v`, where `(I - L_σ α |G_L|)⁻¹` is the finite Neumann sum
   `‖d̂ - d‖₂ ≤ K_s Q / (1 - τ)`  and  `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`  (Eq. (11)).
 
 The constants are those of Eq. (8) to Eq. (11) with the correction
-coefficients of `R.corr`; for `R.corr = CorrectionCoeffs.paper s b u_c` they are
-the displayed ones (`KernelParams.ψc_paper`, `LocalBudget.Bc_paper`), and for
+coefficients of `R.corr`; for `R.corr = CorrectionCoeffs.paper s b u_c` with
+`(s - 1) b u_c < 1` they are the displayed ones (`KernelParams.ψc_paper`,
+`LocalBudget.Bc_paper`), and for
 `CorrectionCoeffs.remark` those of Remark A.2. -/
 theorem mixed_precision_local_error (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
-    (hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ R.Lσ * |r - r'|)
+    (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'|)
     (hex : D.IsExact) (hcomp : D.IsComputed R zmax)
     (hz : ∀ i, |D.zhat i| ≤ zmax)
     (hKs0 : 0 ≤ Ks)
@@ -93,7 +100,8 @@ paper: under the hypotheses of `mixed_precision_local_error`, if `τ < 1` for
 `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`. -/
 theorem mixed_precision_local_error_paper (R : KernelParams) (zmax : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
-    (hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ R.Lσ * |r - r'|)
+    (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'|)
     (hex : D.IsExact) (hcomp : D.IsComputed R zmax)
     (hz : ∀ i, |D.zhat i| ≤ zmax)
     (hτ : (D.paperBudget R).τ < 1) :
@@ -160,7 +168,8 @@ theorem uniform_precision_local_error (nloc : ℕ) (u CP Lσ Cδ Dδ zmax : ℝ)
     (hs : 0 < s) (hu : 0 ≤ u) (hCP : 0 ≤ CP) (hLσ : 0 ≤ Lσ) (hCδ : 0 ≤ Cδ)
     (hDδ : 0 ≤ Dδ) (hnloc : (nloc : ℝ) * u < 1) (hsb : ((s * b : ℕ) : ℝ) * u < 1)
     (hα : 0 ≤ D.α)
-    (hLip : ∀ y r r' : ℝ, |D.δ r y - D.δ r' y| ≤ Lσ * |r - r'|)
+    (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
+      |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ Lσ * |r - r'|)
     (hex : D.IsExact)
     (hcomp : D.IsComputed (KernelParams.uniform s b nloc u CP Lσ Cδ Dδ) zmax)
     (hz : ∀ i, |D.zhat i| ≤ zmax)

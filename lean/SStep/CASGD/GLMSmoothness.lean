@@ -187,12 +187,13 @@ private theorem glmGradient_inner {m n : ℕ} (δ : ℝ → ℝ → ℝ) (A : Fi
 
 /-- **`glmGradient` is the gradient of `glmObjective` along every line.**
 Hypothesis: `δ = -∂ℓ/∂r`, that is, `r ↦ ℓ(r, y)` has derivative `-δ(r, y)` at
-every `r`, for every label `y` (the residual of Assumption 5.2). Then
+every `r`, for every label `y_i` of the problem (the residual of Assumption 5.2). Then
 `t ↦ F(x + t h)` has derivative `⟨∇F(x), h⟩` at `t = 0`, where
 `F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` and `∇F(x) = -m⁻¹ Aᵀ δ(A x, y)`. -/
 theorem glmObjective_hasDerivAt_line {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ)
-    (hℓ : ∀ y r, HasDerivAt (fun r => ℓ r y) (-(δ r y)) r)
-    (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) (x h : Fin n → ℝ) :
+    (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ)
+    (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
+    (x h : Fin n → ℝ) :
     HasDerivAt (fun t : ℝ => glmObjective ℓ A yv (fun k => x k + t * h k))
       (∑ k, glmGradient δ A yv x k * h k) 0 := by
   have hmargin : ∀ (i : Fin m) (t : ℝ), ∑ k, A i k * (x k + t * h k) =
@@ -208,21 +209,22 @@ theorem glmObjective_hasDerivAt_line {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ)
         (rectMatMulVec A h i) 0 := by
       simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (rectMatMulVec A h i)).const_add
         (rectMatMulVec A x i)
-    have h2 := hℓ (yv i) (rectMatMulVec A x i + 0 * rectMatMulVec A h i)
+    have h2 := hℓ i (rectMatMulVec A x i + 0 * rectMatMulVec A h i)
     simpa using h2.comp 0 h1
   rw [glmGradient_inner]
   simp only [glmObjective, hmargin]
   exact (HasDerivAt.fun_sum fun i _ => hi i).const_mul _
 
 /-- **Lipschitz gradient of the GLM objective** (Appendix A.4; Assumption 5.2
-and a bound on `‖A‖₂`). Hypotheses: `|δ(r, y) - δ(r', y)| ≤ L_σ |r - r'|` for
-all `y`, `r`, `r'`, and `‖A h‖₂ ≤ c ‖h‖₂` for all `h`. Then, for
+and a bound on `‖A‖₂`). Hypotheses: `L_σ ≥ 0`,
+`|δ(r, y_i) - δ(r', y_i)| ≤ L_σ |r - r'|` for every label `y_i` of the problem
+and all `r`, `r'`, and `‖A h‖₂ ≤ c ‖h‖₂` for all `h`. Then, for
 `∇F(x) = -m⁻¹ Aᵀ δ(A x, y)`,
 
   `‖∇F(x) - ∇F(x')‖₂ ≤ m⁻¹ L_σ c² ‖x - x'‖₂`. -/
-theorem glmGradient_lipschitz {m n : ℕ} (δ : ℝ → ℝ → ℝ) (Lσ c : ℝ)
-    (hδ : ∀ y r r', |δ r y - δ r' y| ≤ Lσ * |r - r'|)
+theorem glmGradient_lipschitz {m n : ℕ} (δ : ℝ → ℝ → ℝ) (Lσ c : ℝ) (hLσ : 0 ≤ Lσ)
     (A : Fin m → Fin n → ℝ) (hA : rectOpNorm2Le A c) (yv : Fin m → ℝ)
+    (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ Lσ * |r - r'|)
     (x x' : Fin n → ℝ) :
     vecNorm2 (fun k => glmGradient δ A yv x k - glmGradient δ A yv x' k) ≤
       (m : ℝ)⁻¹ * Lσ * c ^ 2 * vecNorm2 (fun k => x k - x' k) := by
@@ -230,7 +232,6 @@ theorem glmGradient_lipschitz {m n : ℕ} (δ : ℝ → ℝ → ℝ) (Lσ c : �
   set d : Fin n → ℝ := fun k => x k - x' k
   set e : Fin m → ℝ :=
     fun i => δ (rectMatMulVec A x i) (yv i) - δ (rectMatMulVec A x' i) (yv i)
-  have hLσ : 0 ≤ Lσ := by simpa using (abs_nonneg _).trans (hδ 0 0 1)
   have hm : 0 ≤ (m : ℝ)⁻¹ := inv_nonneg.mpr (Nat.cast_nonneg m)
   have hAd : ∀ i, rectMatMulVec A d i = rectMatMulVec A x i - rectMatMulVec A x' i := by
     intro i
@@ -273,15 +274,15 @@ supplies the smoothness of Assumption 5.5). Hypotheses: `δ = -∂ℓ/∂r`,
 `|δ(r, y) - δ(r', y)| ≤ L_σ |r - r'|`, and `‖A h‖₂ ≤ c ‖h‖₂` for all `h`.
 Then the GLM objective and its gradient satisfy
 `FirstOrderSmooth` with `L_F = m⁻¹ L_σ c²`. -/
-theorem glm_firstOrderSmooth {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ) (Lσ c : ℝ)
-    (hℓ : ∀ y r, HasDerivAt (fun r => ℓ r y) (-(δ r y)) r)
-    (hδ : ∀ y r r', |δ r y - δ r' y| ≤ Lσ * |r - r'|)
-    (A : Fin m → Fin n → ℝ) (hA : rectOpNorm2Le A c) (yv : Fin m → ℝ) :
+theorem glm_firstOrderSmooth {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ) (Lσ c : ℝ) (hLσ : 0 ≤ Lσ)
+    (A : Fin m → Fin n → ℝ) (hA : rectOpNorm2Le A c) (yv : Fin m → ℝ)
+    (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
+    (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ Lσ * |r - r'|) :
     FirstOrderSmooth (glmObjective ℓ A yv) (glmGradient δ A yv)
       ((m : ℝ)⁻¹ * Lσ * c ^ 2) :=
   firstOrderSmooth_of_lipschitz_gradient _ _ _
-    (glmObjective_hasDerivAt_line ℓ δ hℓ A yv)
-    (glmGradient_lipschitz δ Lσ c hδ A hA yv)
+    (glmObjective_hasDerivAt_line ℓ δ A yv hℓ)
+    (glmGradient_lipschitz δ Lσ c hLσ A hA yv hδ)
 
 /-- `m⁻¹ L (√m)² = L` for `m ≥ 1`. -/
 private theorem inv_mul_mul_sqrt_sq {m : ℕ} (hm : 0 < m) (L : ℝ) :
@@ -294,14 +295,14 @@ private theorem inv_mul_mul_sqrt_sq {m : ℕ} (hm : 0 < m) (L : ℝ) :
 `|δ(r, y) - δ(r', y)| ≤ L_σ |r - r'|`, then
 `‖∇F(x) - ∇F(x')‖₂ ≤ L_σ ‖x - x'‖₂`. -/
 theorem glmGradient_lipschitz_of_row_norm_le {m n : ℕ} (hm : 0 < m)
-    (δ : ℝ → ℝ → ℝ) (Lσ : ℝ)
-    (hδ : ∀ y r r', |δ r y - δ r' y| ≤ Lσ * |r - r'|)
+    (δ : ℝ → ℝ → ℝ) (Lσ : ℝ) (hLσ : 0 ≤ Lσ)
     (A : Fin m → Fin n → ℝ) (hrow : ∀ i, vecNorm2 (A i) ≤ 1) (yv : Fin m → ℝ)
+    (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ Lσ * |r - r'|)
     (x x' : Fin n → ℝ) :
     vecNorm2 (fun k => glmGradient δ A yv x k - glmGradient δ A yv x' k) ≤
       Lσ * vecNorm2 (fun k => x k - x' k) := by
-  have h := glmGradient_lipschitz δ Lσ _ hδ A
-    (rectOpNorm2Le_sqrt_card_of_row_norm_le A hrow) yv x x'
+  have h := glmGradient_lipschitz δ Lσ _ hLσ A
+    (rectOpNorm2Le_sqrt_card_of_row_norm_le A hrow) yv hδ x x'
   rwa [inv_mul_mul_sqrt_sq hm] at h
 
 /-- **GLM smoothness with `L_F ≤ L_σ`** (Appendix A.4: Assumptions 5.1 and 5.2
@@ -310,13 +311,13 @@ most `1`, `m ≥ 1`, `δ = -∂ℓ/∂r`, and `|δ(r, y) - δ(r', y)| ≤ L_σ |
 then the GLM objective and its gradient satisfy `FirstOrderSmooth` with
 `L_F = L_σ`. -/
 theorem glm_firstOrderSmooth_of_row_norm_le {m n : ℕ} (hm : 0 < m)
-    (ℓ δ : ℝ → ℝ → ℝ) (Lσ : ℝ)
-    (hℓ : ∀ y r, HasDerivAt (fun r => ℓ r y) (-(δ r y)) r)
-    (hδ : ∀ y r r', |δ r y - δ r' y| ≤ Lσ * |r - r'|)
-    (A : Fin m → Fin n → ℝ) (hrow : ∀ i, vecNorm2 (A i) ≤ 1) (yv : Fin m → ℝ) :
+    (ℓ δ : ℝ → ℝ → ℝ) (Lσ : ℝ) (hLσ : 0 ≤ Lσ)
+    (A : Fin m → Fin n → ℝ) (hrow : ∀ i, vecNorm2 (A i) ≤ 1) (yv : Fin m → ℝ)
+    (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
+    (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ Lσ * |r - r'|) :
     FirstOrderSmooth (glmObjective ℓ A yv) (glmGradient δ A yv) Lσ := by
-  have h := glm_firstOrderSmooth ℓ δ Lσ _ hℓ hδ A
-    (rectOpNorm2Le_sqrt_card_of_row_norm_le A hrow) yv
+  have h := glm_firstOrderSmooth ℓ δ Lσ _ hLσ A
+    (rectOpNorm2Le_sqrt_card_of_row_norm_le A hrow) yv hℓ hδ
   rwa [inv_mul_mul_sqrt_sq hm] at h
 
 /-! ## The region `X_R` -/

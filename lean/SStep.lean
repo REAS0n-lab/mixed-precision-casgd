@@ -60,11 +60,14 @@ the docstrings of this package refer to that paper.
 
 The theorems are conditional in the same way as the paper's: bounded iterates
 (Assumption 5.4), `τ < 1`, `|ẑ| ≤ z_max`, strong convexity of `F` on `X_R`, the
-existence of a minimizer in the interior of `X_R`, and a bound on the
-per-sample gradient variance are hypotheses. The kernel factors, collective
+existence of a minimizer in the interior of `X_R`, a bound on the per-sample
+gradient variance, a single `ρ` that bounds `ρ_block` on every block, a
+deterministic initial iterate, and iterates that depend only on the draws of
+earlier blocks are hypotheses. The kernel factors, collective
 coefficients, and the residual coefficient `C_δ` are symbolic, as in the paper;
-the package shows that the rounding model attains the explicit values, not that
-a GPU library satisfies the rounding model. Lemma A.3(ii) and (iii) carry the
+the package shows that the rounding model attains the explicit values for the
+margin kernel, the margin AllReduce, the correction, and the residual, not
+that a GPU library satisfies the rounding model. Lemma A.3(ii) and (iii) carry the
 hypothesis `u ≤ 1/3`, which every IEEE format satisfies and the rounding model
 does not imply.
 
