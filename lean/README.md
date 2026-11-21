@@ -4,9 +4,10 @@ This directory contains Lean 4 proofs of components of the analysis in
 Section 5 and Appendix A of the paper. Numbers below refer to the paper.
 
 The package is not a formal proof of the paper's results. It proves the
-convergence bound of Theorem 5.8 under hypotheses that are stronger than the
-paper's assumptions, and individual steps of the proof of the local error
-bound of Theorem 5.6. The tables state, for each formal statement, how it
+convergence bound of Theorem 5.8 from hypotheses that are assumed directly
+and not derived from Assumptions 5.1 to 5.5, one of which is stronger than
+what the paper's proof uses, and individual steps of the proof of the local
+error bound of Theorem 5.6. The tables state, for each formal statement, how it
 relates to the statement in the paper.
 
 ## Build
@@ -54,16 +55,21 @@ Hypotheses of `casgd_paper_global_finite_horizon` that differ from those of
 Theorem 5.8:
 
 - Strong convexity, smoothness, and eta <= 1/L_F are replaced by two
-  inequalities at the visited iterates: mu_F ||x - x*||^2 <= <g, x - x*> and
-  eta ||g||^2 <= <g, x - x*>. Their derivation from Assumptions 5.1, 5.2,
-  5.4, and 5.5 is not formalized.
+  inequalities at the visited iterates, with g the gradient of F at x:
+  (a) mu_F ||x - x*||^2 <= <g, x - x*> and (b) eta ||g||^2 <= <g, x - x*>.
+  Neither is derived in Lean. (a) follows from strong convexity on X_R.
+  (b) is stronger than what the proof in Appendix A.4 uses, which needs only
+  a combination of the two. (b) follows from Assumption 5.5 when
+  eta <= 1/(2 L_F); for eta up to 1/L_F it follows when F is convex on all
+  of R^n, which holds for linear and logistic regression but is not part of
+  Assumption 5.5.
 - Unbiasedness and the variance bound sigma_F^2 / b are hypotheses on
   conditional expectations.
 - Each inner step is required to agree with a mini-batch SGD step in the
   conditional expectation of the squared distance to the minimizer.
-- The perturbation bound ||e_h||_2 <= rho is assumed for every outcome. In
-  the paper, rho bounds the local radius of Theorem 5.6, which is not
-  formalized here.
+- The perturbation bound ||e_h||_2 <= rho is assumed for every outcome,
+  where the paper assumes it almost surely. In the paper, rho bounds the
+  local radius of Theorem 5.6, which is not formalized here.
 - The initial iterate is deterministic.
 
 ## Local error (Section 5.3, Appendix A.1)
