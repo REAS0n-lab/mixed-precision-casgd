@@ -65,8 +65,8 @@ per-sample gradient variance are hypotheses. The kernel factors, collective
 coefficients, and the residual coefficient `C_δ` are symbolic, as in the paper;
 the package shows that the rounding model attains the explicit values, not that
 a GPU library satisfies the rounding model. Lemma A.3(ii) and (iii) carry the
-additional hypothesis `u ≤ 1/3`, without which the bound Eq. (23) fails in the
-rounding model.
+hypothesis `u ≤ 1/3`, which every IEEE format satisfies and the rounding model
+does not imply.
 
 ## Arithmetic model
 

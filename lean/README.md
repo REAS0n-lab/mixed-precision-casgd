@@ -88,11 +88,11 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
 | `logisticKernelResidual_error_le` (`ResidualKernel`) | Lemma A.3(ii), Eq. (23) | Same bound, with the additional hypothesis u <= 1/3 (see below) |
 | `logisticStoredKernelResidual_error_le` (`ResidualKernel`) | Lemma A.3(iii) | Same bound, with u <= 1/3 |
 
-Lemma A.3(ii) is stated in the paper for any unit roundoff. Its proof uses
-|1 - pi^| <= 1, which requires (1 + u)/(1 - u) <= 2, that is u <= 1/3, and
-for u = 1/2 the bound Eq. (23) fails in the rounding model. The formal
-statements therefore assume u <= 1/3, which holds for every floating-point
-format.
+Lemma A.3 is stated in the paper for an IEEE format. Its proof uses
+pi^ <= (1 + u)/(1 - u) < 2, which holds for u < 1/3 and therefore for every
+IEEE format. The rounding model of the formalization does not restrict u in
+this way, and for u = 1/2 the bound Eq. (23) does not follow from it, so the
+formal statements carry the hypothesis u <= 1/3.
 
 ## Convergence (Section 5.4, Appendix A.4)
 

@@ -21,8 +21,8 @@ operands. This file proves the remaining parts.
   `y (1 - 1/(1 + ê))` with a rounded addition, division, and subtraction and an
   exponential of relative error `φ_exp` satisfies
   `|fl(δ) - δ| ≤ E_log(u, φ_exp)`, and `C_δ = E_log(u, φ_exp) / u`, `D_δ = 1`.
-  The bound is proved under the additional hypothesis `u ≤ 1/3`, which the
-  proof of the lemma uses implicitly; see the docstring of the theorem.
+  The bound is proved under the hypothesis `u ≤ 1/3`, which every IEEE format
+  satisfies; see the docstring of the theorem.
 * Lemma A.3(iii) (`logisticStoredKernelResidual_error_le`): the result of (ii)
   stored at `u_σ` satisfies `|fl(δ) - δ| ≤ (1 + u_σ) E_log(u, φ_exp) + u_σ`, and
   `C_δ = 1 + (1 + u_σ) E_log(u, φ_exp) / u_σ`, `D_δ = 1`.
@@ -189,7 +189,8 @@ kernel `logisticKernelResidual` satisfies
 
   `|fl(δ) - δ| ≤ E_log(u, φ_exp) = φ_exp / (4 (1 - φ_exp)) + 2u / (1 - u) + u`
 
-for every `ẑ`. The hypothesis `u ≤ 1/3` is not in the statement of Lemma A.3.
+for every `ẑ`. Lemma A.3 is stated for an IEEE format, for which `u ≤ 1/3`
+holds; the rounding model `FPModel` does not imply it, so it is a hypothesis.
 The proof of the lemma uses `π̂ ≤ (1 + u)/(1 - u) < 2` to obtain
 `|1 - π̂| ≤ 1`, and `(1 + u)/(1 - u) ≤ 2` holds if and only if `u ≤ 1/3`.
 The bound does not follow from the rounding model for all `u < 1`: with
