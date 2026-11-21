@@ -1,6 +1,6 @@
 -- SStep/CASGD/LocalModel.lean
 
-import SStep.CASGD.LocalError
+import SStep.CASGD.Preliminaries
 
 /-!
 # Model of one outer iteration and the constants of Theorem 5.6

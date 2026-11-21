@@ -1,7 +1,4 @@
-import SStep.CASGD.VectorBounds
-import SStep.CASGD.BlockStructure
-import SStep.CASGD.Nilpotent
-import SStep.CASGD.LocalError
+import SStep.CASGD.Preliminaries
 import SStep.CASGD.LocalModel
 import SStep.CASGD.Norms
 import SStep.CASGD.KernelBounds
@@ -85,9 +82,9 @@ Local error:
 * `LocalModel`: definitions. The constants of Eq. (8) to Eq. (11), the source
   quantities of Eq. (7), the model of one outer iteration, and the GLM
   objective and gradients.
-* `BlockStructure`, `Nilpotent`, `LocalError`: the strict block lower
-  triangular part, its nilpotency, and the 2-norm of the error decomposition
-  Eq. (22).
+* `Preliminaries`: elementary 2-norm bounds, `‖Y‖₂ ≤ √(sb)` under
+  Assumption 5.1, the strict block lower triangular part and its nilpotency,
+  and the 2-norm of the error decomposition Eq. (22).
 * `Norms`: the operator 2-norm as a least constant, and the consequences of
   Assumption 5.1.
 * `KernelBounds`: Lemma A.1(i), (ii), (v).
@@ -98,8 +95,6 @@ Local error:
 * `FirstOrder`: the first-order expansion Eq. (12) and the grouping Eq. (13).
 * `KernelInstances`: Eq. (1), Eq. (3), and the explicit bound of
   Assumption 5.3.
-* `VectorBounds`: elementary 2-norm bounds, and `‖Y‖₂ ≤ √(sb)` under
-  Assumption 5.1.
 * `Losses`, `ResidualKernel`: the constants of Assumption 5.2 for linear and
   logistic regression, and Lemma A.3.
 

@@ -72,7 +72,7 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
 | `LocalBudget.ρblock_sub_firstOrderSum_nonneg` (`FirstOrder`) | Eq. (12): rho_block = sum of the nine rows + a nonnegative remainder | Same statement, for first-order kernel factors bounded by the kernel factors |
 | `OuterIteration.uniform_precision_local_error` (`MixedPrecisionTheorem`), `LocalBudget.firstOrderSum_le_grouped` (`FirstOrder`) | Corollary 5.7, Eq. (13), (14) | Same statement; as in the paper, the grouped sum bounds only the first-order part |
 | `rectOpNorm2_Y_le_rectOpNorm2_abs_Y`, `OuterIteration.rectOpNorm2_abs_Y_le_sqrt`, `rectOpNorm2_abs_le_frobNormRect`, `frobNormRect_le_sqrt_card_of_row_norm_le`, `rectOpNorm2_le_sqrt_card_of_row_norm_le`, `frobNormRect_gram_le_card`, `frobNormRect_strictBlockLower_gram_le_card` (`Norms`) | Assumption 5.1 and \|\|Y\|\|_2 <= beta_Y <= \|\|Y\|\|_F <= sqrt(sb) | Same statements |
-| `matPow_strictBlockLower_eq_zero` (`Nilpotent`), `strictBlockLower` (`BlockStructure`), `master_decomposition_rect` (`LocalError`) | Nilpotency, G_L and H_L, 2-norm of Eq. (22) | Steps of the proof |
+| `matPow_strictBlockLower_eq_zero`, `strictBlockLower`, `master_decomposition_rect` (`Preliminaries`) | Nilpotency, G_L and H_L, 2-norm of Eq. (22) | Steps of the proof |
 
 ## Rounding model (Section 3.2, Assumption 5.3, Appendix A.2)
 
