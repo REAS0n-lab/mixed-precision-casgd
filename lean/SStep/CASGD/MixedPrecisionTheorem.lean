@@ -1,5 +1,3 @@
--- SStep/CASGD/MixedPrecisionTheorem.lean
-
 import SStep.CASGD.KernelBounds
 import SStep.CASGD.CorrectionBound
 import SStep.CASGD.LocalTheorem
@@ -9,26 +7,15 @@ import SStep.CASGD.FirstOrder
 /-!
 # Theorem 5.6 and Corollary 5.7
 
-* `OuterIteration.mixed_precision_local_error`: Theorem 5.6 for one outer
-  iteration `D` that satisfies `IsExact` and `IsComputed`, with `K_s`,
-  `‖H_L‖₂`, `‖Y‖₂`, and `β_Y` replaced by arbitrary valid bounds.
-* `OuterIteration.mixed_precision_local_error_paper`: the same with the
-  quantities of the paper, i.e. the exact operator 2-norms
-  (`OuterIteration.paperBudget`).
-* `OuterIteration.uniform_precision_local_error`: Corollary 5.7.
+`OuterIteration.mixed_precision_local_error` is Theorem 5.6 with valid bounds in place of `K_s`,
+`‖H_L‖₂`, `‖Y‖₂`, and `β_Y`; `OuterIteration.mixed_precision_local_error_paper` is the same with
+the exact operator 2-norms; `OuterIteration.uniform_precision_local_error` is Corollary 5.7.
 
-The hypotheses on the computed quantities are the requirements of
-`OuterIteration.IsComputed`: the storage model, the kernel-factor requirement
-Eq. (2), the AllReduce requirement Eq. (5), the correction requirement in the
-coefficients of `CorrectionCoeffs`, Assumption 5.2 for the residual kernel, and
-the two-rounding weight update. Under the rounding model, `KernelInstances`
-derives the margin kernel and margin AllReduce requirements, `CorrectionBound`
-derives the correction requirement row by row from the arithmetic of Eq. (18),
-and `ResidualKernel` proves the residual bounds of Lemma A.3. The Gram matrix
-and descent-direction kernels are not instantiated.
-Lemma A.1(i), (ii), (v) are proved in `KernelBounds`, Lemma A.1(iii) in
-`CorrectionBound`, and Lemma A.1(iv), (vi) and the feedback and assembly steps
-in `LocalTheorem`.
+The hypotheses on the computed quantities are the requirements of `OuterIteration.IsComputed`.
+Under the rounding model, `KernelInstances` derives the margin kernel and margin AllReduce
+requirements, `CorrectionBound` derives the correction requirement row by row from the arithmetic
+of Eq. (18), and `ResidualKernel` proves the residual bounds of Lemma A.3. The Gram matrix and
+descent-direction kernels are not instantiated.
 -/
 
 open LeanFpAnalysis.FP
@@ -37,34 +24,21 @@ open scoped BigOperators
 namespace SStep.CASGD
 
 namespace OuterIteration
-
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
 
-/-- **Mixed-precision local error** (Theorem 5.6), with valid bounds in place
-of the four norms.
-
-Let `D` be one outer iteration whose exact quantities satisfy `IsExact` and
-whose computed quantities satisfy `IsComputed R zmax`, let the residual be
-`L_σ`-Lipschitz in the margin for every label of the block (Assumption 5.2;
-`logisticResidual_lipschitz_binary` gives `L_σ = 1/4` for labels in
-`{-1, +1}`), and let every computed
-corrected margin satisfy `|ẑ_i| ≤ z_max`. Let `Ks`, `nY`, `βY` be nonnegative
-numbers and `nH` a number with
-
-  `‖(I - L_σ α |G_L|)⁻¹ v‖₂ ≤ Ks ‖v‖₂`,  `‖H_L v‖₂ ≤ nH ‖v‖₂`,
-  `‖Yᵀ v‖₂ ≤ nY ‖v‖₂`,  `‖|Y|ᵀ v‖₂ ≤ βY ‖v‖₂`
-
-for all `v`, where `(I - L_σ α |G_L|)⁻¹` is the finite Neumann sum
-(`strictBlockLower_neumannSum_inverse`). If `τ < 1` for the budget
-`D.budget R Ks nH nY βY`, then
-
-  `‖d̂ - d‖₂ ≤ K_s Q / (1 - τ)`  and  `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`  (Eq. (11)).
-
-The constants are those of Eq. (8) to Eq. (11) with the correction
-coefficients of `R.corr`; for `R.corr = CorrectionCoeffs.paper s b u_c` with
-`(s - 1) b u_c < 1` they are the displayed ones (`KernelParams.ψc_paper`,
-`LocalBudget.Bc_paper`), and for
-`CorrectionCoeffs.remark` those of Remark A.2. -/
+/-- **Mixed-precision local error** (Theorem 5.6), with valid bounds in place of the four norms.
+Hypotheses: `D` satisfies `IsExact` and `IsComputed R zmax`; the residual is `L_σ`-Lipschitz in
+the margin for every label of the block (Assumption 5.2; `logisticResidual_lipschitz_binary` gives
+`L_σ = 1/4` for labels in `{-1, +1}`); every computed corrected margin satisfies `|ẑ_i| ≤ z_max`;
+the nonnegative numbers `Ks`, `nY`, `βY` and the number `nH` satisfy, for all `v`,
+`‖(I - L_σ α |G_L|)⁻¹ v‖₂ ≤ Ks ‖v‖₂`, `‖H_L v‖₂ ≤ nH ‖v‖₂`, `‖Yᵀ v‖₂ ≤ nY ‖v‖₂`, and
+`‖|Y|ᵀ v‖₂ ≤ βY ‖v‖₂`, where `(I - L_σ α |G_L|)⁻¹` is the finite Neumann sum
+(`strictBlockLower_neumannSum_inverse`); and `τ < 1` for the budget `D.budget R Ks nH nY βY`. Then
+`‖d̂ - d‖₂ ≤ K_s Q / (1 - τ)` and `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block` (Eq. (11)).
+The constants are those of Eq. (8) to Eq. (11) with the correction coefficients of `R.corr`; for
+`R.corr = CorrectionCoeffs.paper s b u_c` with `(s - 1) b u_c < 1` they are the displayed ones
+(`KernelParams.ψc_paper`, `LocalBudget.Bc_paper`), and for `CorrectionCoeffs.remark` those of
+Remark A.2. -/
 theorem mixed_precision_local_error (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
     (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
@@ -87,17 +61,15 @@ theorem mixed_precision_local_error (R : KernelParams) (zmax Ks nH nY βY : ℝ)
       (D.margin_error_abs R zmax hR hcomp) (D.gram_error_abs R zmax hR hcomp))
     (D.qcEx_norm_le R Ks nH nY βY hR hα) (D.descent_error_abs R zmax hR hcomp) hτ
 
-/-- The budget of Theorem 5.6 with the quantities of the paper:
-`K_s = ‖(I - L_σ α |G_L|)⁻¹‖₂` (Eq. (6)), `‖H_L‖₂`, `‖Y‖₂`, and
-`β_Y = ‖|Y|‖₂`, each an exact operator 2-norm. -/
+/-- The budget of Theorem 5.6 with the quantities of the paper: `K_s = ‖(I - L_σ α |G_L|)⁻¹‖₂`
+(Eq. (6)), `‖H_L‖₂`, `‖Y‖₂`, and `β_Y = ‖|Y|‖₂`, each an exact operator 2-norm. -/
 noncomputable def paperBudget (R : KernelParams) : LocalBudget :=
   D.budget R (opNorm2 (neumannSum (s * b) (D.Nmat R.Lσ) (s - 1))) (opNorm2 D.H_L)
     (rectOpNorm2 D.Y) (rectOpNorm2 (fun (i : Fin (s * b)) (k : Fin n) => |D.Y i k|))
 
-/-- **Mixed-precision local error** (Theorem 5.6) with the constants of the
-paper: under the hypotheses of `mixed_precision_local_error`, if `τ < 1` for
-`D.paperBudget R`, then `‖d̂ - d‖₂ ≤ K_s Q / (1 - τ)` and
-`‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`. -/
+/-- **Mixed-precision local error** (Theorem 5.6) with the constants of the paper: under the
+hypotheses of `mixed_precision_local_error`, if `τ < 1` for `D.paperBudget R`, then
+`‖d̂ - d‖₂ ≤ K_s Q / (1 - τ)` and `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`. -/
 theorem mixed_precision_local_error_paper (R : KernelParams) (zmax : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
     (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
@@ -132,8 +104,8 @@ noncomputable def KernelParams.uniform (s b nloc : ℕ) (u CP Lσ Cδ Dδ : ℝ)
   φg := gammaQ (s * b) u
   ux := u
 
-/-- The coefficients of Corollary 5.7 are nonnegative when `n_loc u < 1` and
-`s b u < 1`. -/
+/-- The coefficients of Corollary 5.7 are nonnegative for nonnegative `u`, `C(P)`, `L_σ`, `C_δ`,
+`D_δ` with `n_loc u < 1`, `s b u < 1`, and `(s - 1) b u < 1`. -/
 theorem KernelParams.uniform_nonneg (s b nloc : ℕ) {u CP Lσ Cδ Dδ : ℝ}
     (hu : 0 ≤ u) (hCP : 0 ≤ CP) (hLσ : 0 ≤ Lσ) (hCδ : 0 ≤ Cδ) (hDδ : 0 ≤ Dδ)
     (hnloc : (nloc : ℝ) * u < 1) (hsb : ((s * b : ℕ) : ℝ) * u < 1)
@@ -147,23 +119,18 @@ theorem KernelParams.uniform_nonneg (s b nloc : ℕ) {u CP Lσ Cδ Dδ : ℝ}
       φg := gammaQ_nonneg (s * b) hu hsb, ux := hu }
 
 namespace OuterIteration
-
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
 
-/-- **Uniform-precision local error** (Corollary 5.7).
-
-Let all nine precision choices have unit roundoff `u`, with single-format
-kernels and `κ_{AR,r} = κ_{AR,G} = C(P) u` (`KernelParams.uniform`), and let
-`n_loc u < 1`, `s b u < 1`, and `τ < 1`. Write `B` for the budget of
-Theorem 5.6 at these coefficients. Then
-
+/-- **Uniform-precision local error** (Corollary 5.7). Let all nine precision choices have unit
+roundoff `u`, with single-format kernels and `κ_{AR,r} = κ_{AR,G} = C(P) u`
+(`KernelParams.uniform`), let `n_loc u < 1`, `s b u < 1`, and `τ < 1`, and let `D` satisfy
+`IsExact`, `IsComputed`, the Lipschitz hypothesis, and `|ẑ_i| ≤ z_max` as in
+`mixed_precision_local_error`. For the budget of Theorem 5.6 at these coefficients:
 1. `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`;
-2. the first-order sum `∑_* E_*` of Eq. (12), with the first-order kernel
-   factors `n_loc u`, `n_loc u`, `s b u`, satisfies `∑_* E_* ≤ ρ_block`;
-3. `∑_* E_* ≤ E_step + E_r + E_G + E_inner + E_σ` (Eq. (13), (14)).
-
-As the paper states, the grouped sum in item 3 bounds only the first-order
-part of `ρ_block`, not the error. -/
+2. the first-order sum `∑_* E_*` of Eq. (12), with the first-order kernel factors `n_loc u`,
+   `n_loc u`, `s b u`, satisfies `∑_* E_* ≤ ρ_block`;
+3. `∑_* E_* ≤ E_step + E_r + E_G + E_inner + E_σ` (Eq. (13), (14)). As the paper states, this
+   grouped sum bounds only the first-order part of `ρ_block`, not the error. -/
 theorem uniform_precision_local_error (nloc : ℕ) (u CP Lσ Cδ Dδ zmax : ℝ)
     (hs : 0 < s) (hu : 0 ≤ u) (hCP : 0 ≤ CP) (hLσ : 0 ≤ Lσ) (hCδ : 0 ≤ Cδ)
     (hDδ : 0 ≤ Dδ) (hnloc : (nloc : ℝ) * u < 1) (hsb : ((s * b : ℕ) : ℝ) * u < 1)
@@ -207,5 +174,4 @@ theorem uniform_precision_local_error (nloc : ℕ) (u CP Lσ Cδ Dδ zmax : ℝ)
       (vecNorm2_nonneg _)
 
 end OuterIteration
-
 end SStep.CASGD

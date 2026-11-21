@@ -1,36 +1,15 @@
--- SStep/CASGD/LocalTheorem.lean
-
 import SStep.CASGD.LocalModel
 
 /-!
 # Feedback and assembly in the proof of Theorem 5.6
 
-This module proves the part of Theorem 5.6 that follows Lemma A.1 and Remark A.2
-in Appendix A.1, for the model of one outer iteration in `LocalModel.lean`.
-
-* `strictBlockLower_neumann_resolution_of_le`: a componentwise inequality
-  `u ≤ v + L u` with `L` nonnegative and strict block lower triangular implies
-  `u ≤ S_{s-1} v`, where `S_{s-1} = ∑_{k<s} L^k`. This is the multiplication of
-  Eq. (20) by the nonnegative inverse `(I - N)⁻¹`.
-* `strictBlockLower_neumannSum_inverse`: `S_{s-1}` is the two-sided inverse of
-  `I - L`, so `neumannSum (s * b) (D.Nmat Lσ) (s - 1)` is `(I - L_σ α |G_L|)⁻¹`
-  of Eq. (6).
-* `strictBlockLower_feedback_norm_le`: the passage from Eq. (20) to 2-norms.
-* `OuterIteration.Nmat_apply`: the entries of `D.Nmat Lσ` are
-  `L_σ α |G_L|`, the matrix `N` of Eq. (20).
-* `OuterIteration.residual_kernel_error_norm_le`: Lemma A.1(iv).
-* `OuterIteration.residual_history_recursion`: the recursion Eq. (20).
-* `OuterIteration.residual_history_error_le`: Eq. (21),
-  `‖ε‖₂ ≤ K_s Q / (1 - τ)`.
-* `OuterIteration.descent_error_norm_le`: the 2-norm bound of Lemma A.1(v).
-* `OuterIteration.update_error_norm_le`: Lemma A.1(vi).
-* `OuterIteration.local_error_of_kernel_bounds`: Eq. (21) and Eq. (11),
-  `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block`, by the decomposition Eq. (22).
-
-The entrywise conclusions of Lemma A.1(i), (ii), (iii), and (v) and the bound
-`‖q_c^ex‖₂ ≤ B_c` are hypotheses of the theorems of this module. The scalars
-`Ks`, `nH`, `nY`, and `βY` are upper bounds on `K_s`, `‖H_L‖₂`, `‖Y‖₂`, and
-`β_Y` in the sense of `opNorm2Le` and `rectOpNorm2Le`.
+The part of Theorem 5.6 that follows Lemma A.1 and Remark A.2 in Appendix A.1: the recursion
+Eq. (20) (`OuterIteration.residual_history_recursion`), the bound Eq. (21)
+(`OuterIteration.residual_history_error_le`), Lemma A.1(iv) to (vi), and
+`‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block` (Eq. (11), `OuterIteration.local_error_of_kernel_bounds`). The
+entrywise conclusions of Lemma A.1(i), (ii), (iii), and (v) and the bound `‖q_c^ex‖₂ ≤ B_c` are
+hypotheses of the theorems of this module. The scalars `Ks`, `nH`, `nY`, and `βY` are upper
+bounds on `K_s`, `‖H_L‖₂`, `‖Y‖₂`, and `β_Y` in the sense of `opNorm2Le` and `rectOpNorm2Le`.
 -/
 
 open LeanFpAnalysis.FP
@@ -40,25 +19,16 @@ namespace SStep.CASGD
 
 /-! ## The finite Neumann sum as a nonnegative inverse -/
 
-/-- The strict block lower triangular part of an entrywise nonnegative matrix
-is entrywise nonnegative. -/
 private theorem strictBlockLower_nonneg (b : ℕ) {N : ℕ} (M : Fin N → Fin N → ℝ)
     (hM : ∀ i j, 0 ≤ M i j) (i j : Fin N) : 0 ≤ strictBlockLower b M i j := by
   by_cases h : (j : ℕ) / b < (i : ℕ) / b
   · simpa [strictBlockLower, h] using hM i j
   · simp [strictBlockLower, h]
 
-/-- **Resolution of a componentwise inequality by the finite Neumann sum.**
-
-Let `L = strictBlockLower b M` with `M ≥ 0` entrywise and
-`S_{s-1} = ∑_{k<s} L^k`. If `u ≤ v + L u` componentwise, then
-
-  `u_i ≤ ∑_j S_{s-1}(i, j) v_j`.
-
-No sign condition on `u` or `v` is required. In the proof of Theorem 5.6 this
-is the step from Eq. (20) to `|ε| ≤ (I - N)⁻¹ (w + Π |ε|)`, with `u = |ε|`,
-`L = N`, and `v = w + Π |ε|`. The proof iterates the inequality: for every `k`,
-`u ≤ S_k v + L^{k+1} u`, and `L^s = 0`. -/
+/-- **Resolution of a componentwise inequality by the finite Neumann sum.** Let
+`L = strictBlockLower b M` with `M ≥ 0` entrywise and `S_{s-1} = ∑_{k<s} L^k`. If `u ≤ v + L u`
+componentwise, then `u ≤ S_{s-1} v`; no sign condition on `u` or `v` is required. In the proof of
+Theorem 5.6 this is the step from Eq. (20) to `|ε| ≤ (I - N)⁻¹ (w + Π |ε|)`. -/
 theorem strictBlockLower_neumann_resolution_of_le (s b : ℕ) (hs : 0 < s)
     (M : Fin (s * b) → Fin (s * b) → ℝ) (hM : ∀ i j, 0 ≤ M i j)
     (u v : Fin (s * b) → ℝ)
@@ -101,14 +71,10 @@ theorem strictBlockLower_neumann_resolution_of_le (s b : ℕ) (hs : 0 < s)
   rw [Nat.sub_add_cancel hs, matPow_strictBlockLower_eq_zero s b M] at h
   simpa using h
 
-/-- **The finite Neumann sum inverts `I - L`.**
-
-For `L = strictBlockLower b M` over `Fin (s * b)` and `S_{s-1} = ∑_{k<s} L^k`,
-
-  `(I - L) S_{s-1} = I` and `S_{s-1} (I - L) = I`.
-
-With `M = L_σ α |G|` this identifies `neumannSum (s * b) (D.Nmat Lσ) (s - 1)`
-with `(I - L_σ α |G_L|)⁻¹` in the definition of `K_s`, Eq. (6). -/
+/-- **The finite Neumann sum inverts `I - L`.** For `L = strictBlockLower b M` over `Fin (s * b)`
+and `S_{s-1} = ∑_{k<s} L^k`, `(I - L) S_{s-1} = I` and `S_{s-1} (I - L) = I`. With
+`M = L_σ α |G|` this identifies `neumannSum (s * b) (D.Nmat Lσ) (s - 1)` with
+`(I - L_σ α |G_L|)⁻¹` in the definition of `K_s`, Eq. (6). -/
 theorem strictBlockLower_neumannSum_inverse (s b : ℕ) (hs : 0 < s)
     (M : Fin (s * b) → Fin (s * b) → ℝ) :
     matMul (s * b) (fun i j => idMatrix (s * b) i j - strictBlockLower b M i j)
@@ -121,17 +87,11 @@ theorem strictBlockLower_neumannSum_inverse (s b : ℕ) (hs : 0 < s)
   simp only [sub_zero] at hl hr
   exact ⟨hl, hr⟩
 
-/-- **Passage from the recursion Eq. (20) to 2-norms.**
-
-Let `L = strictBlockLower b M` with `M ≥ 0` entrywise, let `Ks` bound the
-operator 2-norm of `S_{s-1} = ∑_{k<s} L^k`, let `nH` bound the operator 2-norm
-of `H`, and let `c ≥ 0`. If `|u| ≤ w + L |u| + c H |u|` componentwise, then
-
-  `‖u‖₂ ≤ Ks (‖w‖₂ + c nH ‖u‖₂)`.
-
-In the proof of Theorem 5.6, `u = ε`, `L = N`, `H = H_L`, and `c H_L`
-majorizes `Π` of Eq. (20), so that the right-hand side is at most
-`K_s Q + τ ‖ε‖₂`. -/
+/-- **Passage from the recursion Eq. (20) to 2-norms.** Let `L = strictBlockLower b M` with
+`M ≥ 0` entrywise, let `Ks` and `nH` bound the operator 2-norms of `S_{s-1} = ∑_{k<s} L^k` and of
+`H`, and let `c ≥ 0`. If `|u| ≤ w + L |u| + c H |u|` componentwise, then
+`‖u‖₂ ≤ Ks (‖w‖₂ + c nH ‖u‖₂)`. In the proof of Theorem 5.6, `u = ε`, `L = N`, `H = H_L`, and
+`c H_L` majorizes `Π` of Eq. (20). -/
 theorem strictBlockLower_feedback_norm_le (s b : ℕ) (hs : 0 < s)
     (M H : Fin (s * b) → Fin (s * b) → ℝ) (hM : ∀ i j, 0 ≤ M i j)
     (u w : Fin (s * b) → ℝ) (c Ks nH : ℝ) (hc : 0 ≤ c) (hKs0 : 0 ≤ Ks)
@@ -157,7 +117,6 @@ theorem strictBlockLower_feedback_norm_le (s b : ℕ) (hs : 0 < s)
           rw [vecNorm2_smul, abs_of_nonneg hc]
           exact add_le_add le_rfl (mul_le_mul_of_nonneg_left hHu hc)
 
-/-- If `|e_j| ≤ c h_j` for all `j`, then `|∑_j e_j x_j| ≤ c ∑_j h_j |x_j|`. -/
 private theorem abs_sum_mul_le {m : ℕ} (e h x : Fin m → ℝ) (c : ℝ)
     (he : ∀ j, |e j| ≤ c * h j) :
     |∑ j : Fin m, e j * x j| ≤ c * ∑ j : Fin m, h j * |x j| := by
@@ -169,17 +128,13 @@ private theorem abs_sum_mul_le {m : ℕ} (e h x : Fin m → ℝ) (c : ℝ)
     _ = c * ∑ j : Fin m, h j * |x j| := by rw [Finset.mul_sum]
 
 namespace OuterIteration
-
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
 
-/-- The entries of `D.Nmat Lσ` are `L_σ α |G_L|`: `D.Nmat Lσ` is the matrix `N`
-of Eq. (20), and `neumannSum (s * b) (D.Nmat Lσ) (s - 1)` is `(I - N)⁻¹` of
-Eq. (6) by `strictBlockLower_neumannSum_inverse`. -/
+/-- The entries of `D.Nmat Lσ` are `L_σ α |G_L|`, the matrix `N` of Eq. (20). -/
 theorem Nmat_apply (Lσ : ℝ) (i j : Fin (s * b)) :
     D.Nmat Lσ i j = Lσ * D.α * |D.G_L i j| := by
   by_cases h : (j : ℕ) / b < (i : ℕ) / b <;> simp [Nmat, G_L, strictBlockLower, h]
 
-/-- `Yᵀ d̂ = Yᵀ d + Yᵀ ε` componentwise. -/
 private theorem Yt_dhat_eq (k : Fin n) :
     ∑ i : Fin (s * b), D.Y i k * D.dhat i
       = D.Ytd k + rectMatMulVec (finiteTranspose D.Y) D.ε k := by
@@ -188,13 +143,8 @@ private theorem Yt_dhat_eq (k : Fin n) :
 
 /-! ## Lemma A.1(iv) and the feedback step -/
 
-/-- **Residual kernel error** (Lemma A.1(iv)).
-
-With `e_σ := d̂ - δ(ẑ, y_I)`, the residual-kernel requirement
-`IsComputed.residualKernel` and `|ẑ| ≤ z_max` give `|e_σ| ≤ C_δ u_σ D_δ`
-componentwise, hence
-
-  `‖e_σ‖₂ ≤ C_δ u_σ D_δ √(sb) = B_σ` (Eq. (9)). -/
+/-- **Residual kernel error** (Lemma A.1(iv)): `IsComputed.residualKernel` and `|ẑ| ≤ z_max` give
+`‖e_σ‖₂ ≤ C_δ u_σ D_δ √(sb) = B_σ` (Eq. (9)) for `e_σ := d̂ - δ(ẑ, y_I)`. -/
 theorem residual_kernel_error_norm_le (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hR : R.Nonneg) (hcomp : D.IsComputed R zmax) (hz : ∀ i, |D.zhat i| ≤ zmax) :
     vecNorm2 (fun i => D.dhat i - D.δ (D.zhat i) (D.y i)) ≤
@@ -206,22 +156,12 @@ theorem residual_kernel_error_norm_le (R : KernelParams) (zmax Ks nH nY βY : �
   show _ = R.Cδ * R.uσ * R.Dδ * Real.sqrt ((s * b : ℕ) : ℝ)
   ring
 
-/-- **The recursion Eq. (20).**
-
-Let `q_r = r̂ - r` and `e_σ = d̂ - δ(ẑ, y_I)`. Subtracting the exact inner loop
-`IsExact` from the computed one gives
-`ẑ - z = q_r + α Δ_G d + α G_L ε + α Δ_G ε + q_c`, and the Lipschitz property of
-Assumption 5.2 gives `|ε| ≤ L_σ |ẑ - z| + |e_σ|`. With `|Δ_G| ≤ θ_G H_L` and the
-bound on `q_c` of Lemma A.1(iii),
-
-  `|ε| ≤ w + N |ε| + L_σ α (θ_G + ψ_c (1 + θ_G)) H_L |ε|`,
-  `w = L_σ (|q_r| + α θ_G H_L |d| + q_c^ex) + |e_σ|`,
-
-componentwise, with `N = L_σ α |G_L|`. The vector `α θ_G H_L |d|` majorizes
-`|q_G|` and the matrix `L_σ α (θ_G + ψ_c (1 + θ_G)) H_L` majorizes `Π` of
-Eq. (20). The entrywise bound `hii` of Lemma A.1(ii) on `Ĝ - G`, the Lipschitz
-property `hLip`, and the correction bound `hiii` of Lemma A.1(iii) are
-hypotheses. -/
+/-- **The recursion Eq. (20).** With `q_r = r̂ - r`, `e_σ = d̂ - δ(ẑ, y_I)`, and `N = L_σ α |G_L|`,
+`|ε| ≤ w + N |ε| + L_σ α (θ_G + ψ_c (1 + θ_G)) H_L |ε|` componentwise, where
+`w = L_σ (|q_r| + α θ_G H_L |d| + q_c^ex) + |e_σ|`. The vector `α θ_G H_L |d|` majorizes `|q_G|`
+and the matrix `L_σ α (θ_G + ψ_c (1 + θ_G)) H_L` majorizes `Π` of Eq. (20). The entrywise bound
+`hii` of Lemma A.1(ii) on `Ĝ - G`, the Lipschitz property `hLip` of Assumption 5.2, and the
+correction bound `hiii` of Lemma A.1(iii) are hypotheses. -/
 theorem residual_history_recursion (R : KernelParams) (hR : R.Nonneg) (hα : 0 ≤ D.α)
     (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
       |D.δ r (D.y i) - D.δ r' (D.y i)| ≤ R.Lσ * |r - r'|)
@@ -294,16 +234,9 @@ theorem residual_history_recursion (R : KernelParams) (hR : R.Nonneg) (hα : 0 �
           add_le_add le_rfl (mul_le_mul_of_nonneg_left hz hR.Lσ)
     _ = _ := by rw [hN]; ring
 
-/-- **Bound on the residual-history error** (Eq. (21)).
-
-  `‖ε‖₂ ≤ K_s Q / (1 - τ)`,
-
-with `Q` and `τ` of Eq. (10). The recursion Eq. (20) is resolved by
-`strictBlockLower_feedback_norm_le`, the vector `w` satisfies
-`‖w‖₂ ≤ L_σ (θ_r T_r + α θ_G T_G + B_c) + B_σ = Q` by Lemma A.1(i) to (iv), and
-`‖H_L |ε|‖₂ ≤ nH ‖ε‖₂`, so that `‖ε‖₂ ≤ Ks Q + τ ‖ε‖₂`. The entrywise bounds
-`hi`, `hii`, `hiii` of Lemma A.1(i) to (iii), the bound `hBc` on `‖q_c^ex‖₂`,
-the Lipschitz property `hLip`, the operator-norm bounds `hKs` and `hH`, and
+/-- **Bound on the residual-history error** (Eq. (21)): `‖ε‖₂ ≤ K_s Q / (1 - τ)`, with `Q` and
+`τ` of Eq. (10). The entrywise bounds `hi`, `hii`, `hiii` of Lemma A.1(i) to (iii), the bound
+`hBc` on `‖q_c^ex‖₂`, the Lipschitz property `hLip`, the operator-norm bounds `hKs` and `hH`, and
 `τ < 1` are hypotheses. -/
 theorem residual_history_error_le (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
@@ -356,13 +289,9 @@ theorem residual_history_error_le (R : KernelParams) (zmax Ks nH nY βY : ℝ)
 
 /-! ## Lemma A.1(v) and (vi) -/
 
-/-- **Descent-direction error in the 2-norm** (Lemma A.1(v)).
-
-With `e_outer := ĝ - Yᵀ d̂`, the entrywise bound
-`|e_outer| ≤ θ_g |Y|ᵀ |d̂|` (hypothesis `hv`), `|d̂| ≤ |d| + |ε|`, and
-`‖|Y|ᵀ |ε|‖₂ ≤ βY ‖ε‖₂` (hypothesis `hβ`) give
-
-  `‖e_outer‖₂ ≤ θ_g T_g + θ_g βY ‖ε‖₂ = B_g + κ_g ‖ε‖₂` (Eq. (9)). -/
+/-- **Descent-direction error in the 2-norm** (Lemma A.1(v)). With `e_outer := ĝ - Yᵀ d̂`, the
+entrywise bound `|e_outer| ≤ θ_g |Y|ᵀ |d̂|` (hypothesis `hv`) and `‖|Y|ᵀ |ε|‖₂ ≤ βY ‖ε‖₂`
+(hypothesis `hβ`) give `‖e_outer‖₂ ≤ θ_g T_g + θ_g βY ‖ε‖₂ = B_g + κ_g ‖ε‖₂` (Eq. (9)). -/
 theorem descent_error_norm_le (R : KernelParams) (Ks nH nY βY : ℝ) (hR : R.Nonneg)
     (hβ : rectOpNorm2Le (fun (k : Fin n) (i : Fin (s * b)) => |D.Y i k|) βY)
     (hv : ∀ k, |D.ghat k - ∑ i : Fin (s * b), D.Y i k * D.dhat i| ≤
@@ -389,17 +318,9 @@ theorem descent_error_norm_le (R : KernelParams) (Ks nH nY βY : ℝ) (hR : R.No
   exact mul_le_mul_of_nonneg_left
     ((vecNorm2_add_le _ _).trans (add_le_add le_rfl hβε)) hθg
 
-/-- **Weight-update error** (Lemma A.1(vi)).
-
-With `e_AXPY := x̂⁽ˢ⁾ - (x + α ĝ)`, the update requirement `IsComputed.update`
-gives `|e_AXPY| ≤ u_x |x + α ĝ| + u_x (1 + u_x) α |ĝ|`. Since
-`x + α ĝ = x⁽ˢ⁾ + α Yᵀ ε + α e_outer` and `ĝ = Yᵀ d + Yᵀ ε + e_outer`,
-
-  `‖e_AXPY‖₂ ≤ u_x ‖x⁽ˢ⁾‖₂ + u_x (1 + u_x) α ‖Yᵀ d‖₂`
-  `            + c_x α (‖Yᵀ ε‖₂ + ‖e_outer‖₂) ≤ B_x + κ_x ‖ε‖₂` (Eq. (9)).
-
-The bound `‖Yᵀ ε‖₂ ≤ nY ‖ε‖₂` (`hY`) and the 2-norm bound of Lemma A.1(v) on
-`e_outer` (`hvn`) are hypotheses. -/
+/-- **Weight-update error** (Lemma A.1(vi)). With `e_AXPY := x̂⁽ˢ⁾ - (x + α ĝ)`, the requirement
+`IsComputed.update` gives `‖e_AXPY‖₂ ≤ B_x + κ_x ‖ε‖₂` (Eq. (9)). The bound `‖Yᵀ ε‖₂ ≤ nY ‖ε‖₂`
+(`hY`) and the 2-norm bound of Lemma A.1(v) on `e_outer` (`hvn`) are hypotheses. -/
 theorem update_error_norm_le (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hR : R.Nonneg) (hα : 0 ≤ D.α) (hex : D.IsExact) (hcomp : D.IsComputed R zmax)
     (hY : rectOpNorm2Le (finiteTranspose D.Y) nY)
@@ -468,23 +389,15 @@ theorem update_error_norm_le (R : KernelParams) (zmax Ks nH nY βY : ℝ)
 
 /-! ## Theorem 5.6 from the kernel bounds -/
 
-/-- **Theorem 5.6 from the entrywise kernel bounds.**
-
-For one outer iteration `D` with exact inner loop `IsExact` and computed
-quantities satisfying `IsComputed`, with `|ẑ| ≤ z_max`, a residual that is
-`L_σ`-Lipschitz in the margin, and `τ < 1`,
-
-  `‖ε‖₂ ≤ K_s Q / (1 - τ)` (Eq. (21)) and `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block` (Eq. (11)).
-
-The second bound follows from the decomposition Eq. (22),
-`x̂⁽ˢ⁾ - x⁽ˢ⁾ = α Yᵀ ε + α e_outer + e_AXPY`, with Lemma A.1(v) and (vi):
-`‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ A_out ‖ε‖₂ + B_out`.
-
-Hypotheses that are not derived here: the entrywise bounds `hi`, `hii`, `hiii`,
-`hv` of Lemma A.1(i), (ii), (iii), (v); the bound `hBc` on `‖q_c^ex‖₂`; and the
-bounds `hKs`, `hH`, `hY`, `hβ` by which `Ks`, `nH`, `nY`, `βY` dominate `K_s`,
-`‖H_L‖₂`, `‖Y‖₂`, `β_Y`. The budget `D.budget R Ks nH nY βY` is evaluated at
-these four scalars. -/
+/-- **Theorem 5.6 from the entrywise kernel bounds.** For one outer iteration `D` satisfying
+`IsExact` and `IsComputed`, with `|ẑ| ≤ z_max`, a residual that is `L_σ`-Lipschitz in the margin
+for every label of the block (`hLip`), and `τ < 1`,
+`‖ε‖₂ ≤ K_s Q / (1 - τ)` (Eq. (21)) and `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ_block` (Eq. (11)),
+the second by the decomposition Eq. (22). Hypotheses that are not derived here: the entrywise
+bounds `hi`, `hii`, `hiii`, `hv` of Lemma A.1(i), (ii), (iii), (v); the bound `hBc` on
+`‖q_c^ex‖₂`; and the bounds `hKs`, `hH`, `hY`, `hβ` by which `Ks`, `nH`, `nY`, `βY` dominate
+`K_s`, `‖H_L‖₂`, `‖Y‖₂`, `β_Y`. The budget `D.budget R Ks nH nY βY` is evaluated at these four
+scalars. -/
 theorem local_error_of_kernel_bounds (R : KernelParams) (zmax Ks nH nY βY : ℝ)
     (hs : 0 < s) (hR : R.Nonneg) (hα : 0 ≤ D.α)
     (hLip : ∀ (i : Fin (s * b)) (r r' : ℝ),
@@ -534,5 +447,4 @@ theorem local_error_of_kernel_bounds (R : KernelParams) (zmax Ks nH nY βY : ℝ
   exact hsum.trans (add_le_add (mul_le_mul_of_nonneg_left hε hA) le_rfl)
 
 end OuterIteration
-
 end SStep.CASGD

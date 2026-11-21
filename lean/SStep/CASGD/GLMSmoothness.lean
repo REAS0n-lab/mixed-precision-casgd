@@ -1,5 +1,3 @@
--- SStep/CASGD/GLMSmoothness.lean
-
 import SStep.CASGD.OptimizationModel
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -9,36 +7,14 @@ import SStep.CASGD.LocalModel
 /-!
 # Assumption 5.5 in its stated form implies the first-order hypotheses of Theorem 5.8
 
-`OptimizationModel` proves Theorem 5.8 from two first-order inequalities on a
-pair `(F, gradF)`: `FirstOrderStronglyConvexOn F gradF X μ` and
-`FirstOrderSmooth F gradF L`. Assumption 5.5 states instead that
-`F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` is `μ_F`-strongly convex on
-`X_R = {x : ‖x‖₂ ≤ R}` and `L_F`-smooth on `ℝⁿ`, with `x⋆` in the interior of
-`X_R`, and Appendix A.4 states that Assumptions 5.1 and 5.2 supply the
-smoothness with `L_F ≤ L_σ`. This module derives the first-order inequalities
-from these statements. `gradF` is tied to `F` by the condition that
-`⟨gradF(x), h⟩` is the derivative of `t ↦ F(x + t h)` at `t = 0` for all `x`
-and `h`.
-
-## Main results
-
-* `descent_of_lipschitz_deriv`: a function of one real variable whose
-  derivative is `L`-Lipschitz satisfies
-  `g(r') ≤ g(r) + g'(r) (r' - r) + (L/2) (r' - r)²`.
-* `firstOrderSmooth_of_lipschitz_gradient`: an `L`-Lipschitz gradient implies
-  `FirstOrderSmooth F gradF L`.
-* `firstOrderStronglyConvexOn_of_strongly_convex`: `μ`-strong convexity on `X`
-  in its defining form implies `FirstOrderStronglyConvexOn F gradF X μ`.
-* `glmObjective_hasDerivAt_line`: `glmGradient` is the gradient of
-  `glmObjective` along every line, when `δ = -∂ℓ/∂r`.
-* `glmGradient_lipschitz`, `glmGradient_lipschitz_of_row_norm_le`: under
-  Assumption 5.2, `‖∇F(x) - ∇F(x')‖₂ ≤ m⁻¹ L_σ c² ‖x - x'‖₂` when
-  `‖A‖₂ ≤ c`, and `≤ L_σ ‖x - x'‖₂` under Assumption 5.1.
-* `glm_firstOrderSmooth`, `glm_firstOrderSmooth_of_row_norm_le`: the GLM
-  objective satisfies `FirstOrderSmooth` with the constants `m⁻¹ L_σ c²` and
-  `L_σ` respectively.
-* `exists_mem_ball_ne_of_norm_lt`: if `‖x⋆‖₂ < R` and `n ≥ 1`, then `X_R`
-  contains a point other than `x⋆`.
+`SamplingModel` proves Theorem 5.8 from the first-order inequalities
+`FirstOrderStronglyConvexOn F gradF X μ` and `FirstOrderSmooth F gradF L`. Assumption 5.5 states
+instead that `F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` is `μ_F`-strongly convex on `X_R = {x : ‖x‖₂ ≤ R}` and
+`L_F`-smooth on `ℝⁿ`, with `x⋆` in the interior of `X_R`, and Appendix A.4 states that
+Assumptions 5.1 and 5.2 supply the smoothness with `L_F ≤ L_σ`. This module derives the
+first-order inequalities from these statements (`firstOrderStronglyConvexOn_of_strongly_convex`,
+`glm_firstOrderSmooth_of_row_norm_le`). `gradF` is tied to `F` by the condition that
+`⟨gradF(x), h⟩` is the derivative of `t ↦ F(x + t h)` at `t = 0` for all `x` and `h`.
 -/
 
 open LeanFpAnalysis.FP
@@ -48,11 +24,9 @@ namespace SStep.CASGD
 
 /-! ## The descent inequality -/
 
-/-- **Descent inequality in one variable.** Let `g : ℝ → ℝ` have derivative
-`g'` at every point, with `|g'(r) - g'(r')| ≤ L |r - r'|` for all `r`, `r'`.
-Then for all `r`, `r'`,
-
-  `g(r') ≤ g(r) + g'(r) (r' - r) + (L/2) (r' - r)²`. -/
+/-- **Descent inequality in one variable.** If `g : ℝ → ℝ` has derivative `g'` at every point and
+`|g'(r) - g'(r')| ≤ L |r - r'|` for all `r`, `r'`, then
+`g(r') ≤ g(r) + g'(r) (r' - r) + (L/2) (r' - r)²` for all `r`, `r'`. -/
 theorem descent_of_lipschitz_deriv (g g' : ℝ → ℝ) (L : ℝ)
     (hg : ∀ r, HasDerivAt g (g' r) r)
     (hL : ∀ r r', |g' r - g' r'| ≤ L * |r - r'|) (r r' : ℝ) :
@@ -90,14 +64,10 @@ theorem descent_of_lipschitz_deriv (g g' : ℝ → ℝ) (L : ℝ)
   rw [add_sub_cancel_left]
   linarith
 
-/-- **An `L`-Lipschitz gradient implies the first-order upper bound**
-(Assumption 5.5, smoothness on `ℝⁿ`). Hypotheses on the pair `(F, gradF)`:
-
-* `hderiv`: for all `x` and `h`, the function `t ↦ F(x + t h)` has derivative
-  `⟨gradF(x), h⟩` at `t = 0`;
-* `hlip`: `‖gradF(x) - gradF(x')‖₂ ≤ L ‖x - x'‖₂` for all `x`, `x'`.
-
-Then `F(y) ≤ F(x) + ⟨gradF(x), y - x⟩ + (L/2) ‖y - x‖₂²` for all `x`, `y`. -/
+/-- **An `L`-Lipschitz gradient implies the first-order upper bound** (Assumption 5.5, smoothness
+on `ℝⁿ`). If `t ↦ F(x + t h)` has derivative `⟨gradF(x), h⟩` at `t = 0` for all `x`, `h`
+(`hderiv`) and `‖gradF(x) - gradF(x')‖₂ ≤ L ‖x - x'‖₂` for all `x`, `x'` (`hlip`), then
+`F(y) ≤ F(x) + ⟨gradF(x), y - x⟩ + (L/2) ‖y - x‖₂²` for all `x`, `y`. -/
 theorem firstOrderSmooth_of_lipschitz_gradient {n : ℕ}
     (F : (Fin n → ℝ) → ℝ) (gradF : (Fin n → ℝ) → Fin n → ℝ) (L : ℝ)
     (hderiv : ∀ x h : Fin n → ℝ,
@@ -137,17 +107,12 @@ theorem firstOrderSmooth_of_lipschitz_gradient {n : ℕ}
     add_sub_cancel] at hdesc
   linarith
 
-/-- **Strong convexity implies its first-order form** (Assumption 5.5, strong
-convexity on `X_R`). Hypotheses on the pair `(F, gradF)` and the set `X`:
-
-* `hsc`: for `x, y ∈ X` and `t ∈ [0, 1]`,
-  `F(x + t (y - x)) ≤ (1 - t) F(x) + t F(y) - (μ/2) t (1 - t) ‖y - x‖₂²`,
-  the defining inequality of `μ`-strong convexity of `F` on a convex set `X`
-  such as `X_R` (convexity of `X` is not a hypothesis);
-* `hderiv`: for `x ∈ X` and all `h`, the function `t ↦ F(x + t h)` has
-  derivative `⟨gradF(x), h⟩` at `t = 0`.
-
-Then `F(x) + ⟨gradF(x), y - x⟩ + (μ/2) ‖y - x‖₂² ≤ F(y)` for `x, y ∈ X`. -/
+/-- **Strong convexity implies its first-order form** (Assumption 5.5, strong convexity on
+`X_R`). Hypotheses: `hsc`, the defining inequality of `μ`-strong convexity of `F` on `X`,
+`F(x + t (y - x)) ≤ (1 - t) F(x) + t F(y) - (μ/2) t (1 - t) ‖y - x‖₂²` for `x, y ∈ X` and
+`t ∈ [0, 1]` (convexity of `X` is not a hypothesis); and `hderiv`: for `x ∈ X` and all `h`,
+`t ↦ F(x + t h)` has derivative `⟨gradF(x), h⟩` at `t = 0`. Then
+`F(x) + ⟨gradF(x), y - x⟩ + (μ/2) ‖y - x‖₂² ≤ F(y)` for `x, y ∈ X`. -/
 theorem firstOrderStronglyConvexOn_of_strongly_convex {n : ℕ}
     (F : (Fin n → ℝ) → ℝ) (gradF : (Fin n → ℝ) → Fin n → ℝ)
     (X : Set (Fin n → ℝ)) (μ : ℝ)
@@ -175,7 +140,6 @@ theorem firstOrderStronglyConvexOn_of_strongly_convex {n : ℕ}
 
 /-! ## The GLM objective -/
 
-/-- `⟨∇F(x), h⟩ = -m⁻¹ ∑_i δ(a_i x, y_i) (a_i h)`. -/
 private theorem glmGradient_inner {m n : ℕ} (δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ)
     (yv : Fin m → ℝ) (x h : Fin n → ℝ) :
     ∑ k, glmGradient δ A yv x k * h k =
@@ -185,11 +149,10 @@ private theorem glmGradient_inner {m n : ℕ} (δ : ℝ → ℝ → ℝ) (A : Fi
   rw [Finset.sum_comm]
   exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => by ring
 
-/-- **`glmGradient` is the gradient of `glmObjective` along every line.**
-Hypothesis: `δ = -∂ℓ/∂r`, that is, `r ↦ ℓ(r, y)` has derivative `-δ(r, y)` at
-every `r`, for every label `y_i` of the problem (the residual of Assumption 5.2). Then
-`t ↦ F(x + t h)` has derivative `⟨∇F(x), h⟩` at `t = 0`, where
-`F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` and `∇F(x) = -m⁻¹ Aᵀ δ(A x, y)`. -/
+/-- **`glmGradient` is the gradient of `glmObjective` along every line.** If `δ = -∂ℓ/∂r`, that
+is, `r ↦ ℓ(r, y_i)` has derivative `-δ(r, y_i)` at every `r` for every label `y_i` of the problem
+(the residual of Assumption 5.2), then `t ↦ F(x + t h)` has derivative `⟨∇F(x), h⟩` at `t = 0`,
+where `F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` and `∇F(x) = -m⁻¹ Aᵀ δ(A x, y)`. -/
 theorem glmObjective_hasDerivAt_line {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ)
     (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ)
     (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
@@ -215,13 +178,10 @@ theorem glmObjective_hasDerivAt_line {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ)
   simp only [glmObjective, hmargin]
   exact (HasDerivAt.fun_sum fun i _ => hi i).const_mul _
 
-/-- **Lipschitz gradient of the GLM objective** (Appendix A.4; Assumption 5.2
-and a bound on `‖A‖₂`). Hypotheses: `L_σ ≥ 0`,
-`|δ(r, y_i) - δ(r', y_i)| ≤ L_σ |r - r'|` for every label `y_i` of the problem
-and all `r`, `r'`, and `‖A h‖₂ ≤ c ‖h‖₂` for all `h`. Then, for
-`∇F(x) = -m⁻¹ Aᵀ δ(A x, y)`,
-
-  `‖∇F(x) - ∇F(x')‖₂ ≤ m⁻¹ L_σ c² ‖x - x'‖₂`. -/
+/-- **Lipschitz gradient of the GLM objective** (Appendix A.4; Assumption 5.2 and a bound on
+`‖A‖₂`). If `L_σ ≥ 0`, `|δ(r, y_i) - δ(r', y_i)| ≤ L_σ |r - r'|` for every label `y_i` of the
+problem and all `r`, `r'`, and `‖A h‖₂ ≤ c ‖h‖₂` for all `h`, then
+`‖∇F(x) - ∇F(x')‖₂ ≤ m⁻¹ L_σ c² ‖x - x'‖₂` for `∇F(x) = -m⁻¹ Aᵀ δ(A x, y)`. -/
 theorem glmGradient_lipschitz {m n : ℕ} (δ : ℝ → ℝ → ℝ) (Lσ c : ℝ) (hLσ : 0 ≤ Lσ)
     (A : Fin m → Fin n → ℝ) (hA : rectOpNorm2Le A c) (yv : Fin m → ℝ)
     (hδ : ∀ i r r', |δ r (yv i) - δ r' (yv i)| ≤ Lσ * |r - r'|)
@@ -269,11 +229,9 @@ theorem glmGradient_lipschitz {m n : ℕ} (δ : ℝ → ℝ → ℝ) (Lσ c : �
     exact mul_nonneg (mul_nonneg (mul_nonneg hm hLσ) (sq_nonneg c)) (vecNorm2_nonneg d)
   · exact le_of_mul_le_mul_right hgg hpos
 
-/-- **GLM smoothness in first-order form** (Appendix A.4: Assumption 5.2
-supplies the smoothness of Assumption 5.5). Hypotheses: `δ = -∂ℓ/∂r`,
-`|δ(r, y) - δ(r', y)| ≤ L_σ |r - r'|`, and `‖A h‖₂ ≤ c ‖h‖₂` for all `h`.
-Then the GLM objective and its gradient satisfy
-`FirstOrderSmooth` with `L_F = m⁻¹ L_σ c²`. -/
+/-- **GLM smoothness in first-order form** (Appendix A.4: Assumption 5.2 supplies the smoothness
+of Assumption 5.5). If `δ = -∂ℓ/∂r` and the hypotheses of `glmGradient_lipschitz` hold, then the
+GLM objective and its gradient satisfy `FirstOrderSmooth` with `L_F = m⁻¹ L_σ c²`. -/
 theorem glm_firstOrderSmooth {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ) (Lσ c : ℝ) (hLσ : 0 ≤ Lσ)
     (A : Fin m → Fin n → ℝ) (hA : rectOpNorm2Le A c) (yv : Fin m → ℝ)
     (hℓ : ∀ i r, HasDerivAt (fun r => ℓ r (yv i)) (-(δ r (yv i))) r)
@@ -284,16 +242,14 @@ theorem glm_firstOrderSmooth {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ) (Lσ c :
     (glmObjective_hasDerivAt_line ℓ δ A yv hℓ)
     (glmGradient_lipschitz δ Lσ c hLσ A hA yv hδ)
 
-/-- `m⁻¹ L (√m)² = L` for `m ≥ 1`. -/
 private theorem inv_mul_mul_sqrt_sq {m : ℕ} (hm : 0 < m) (L : ℝ) :
     (m : ℝ)⁻¹ * L * Real.sqrt m ^ 2 = L := by
   rw [Real.sq_sqrt (Nat.cast_nonneg m)]
   field_simp
 
-/-- **Lipschitz gradient of the GLM objective under Assumptions 5.1 and 5.2**
-(Appendix A.4). If every row of `A` has 2-norm at most `1`, `m ≥ 1`, and
-`|δ(r, y) - δ(r', y)| ≤ L_σ |r - r'|`, then
-`‖∇F(x) - ∇F(x')‖₂ ≤ L_σ ‖x - x'‖₂`. -/
+/-- **Lipschitz gradient of the GLM objective under Assumptions 5.1 and 5.2** (Appendix A.4). If
+every row of `A` has 2-norm at most `1`, `m ≥ 1`, and `δ` is `L_σ`-Lipschitz in the margin as in
+`glmGradient_lipschitz`, then `‖∇F(x) - ∇F(x')‖₂ ≤ L_σ ‖x - x'‖₂`. -/
 theorem glmGradient_lipschitz_of_row_norm_le {m n : ℕ} (hm : 0 < m)
     (δ : ℝ → ℝ → ℝ) (Lσ : ℝ) (hLσ : 0 ≤ Lσ)
     (A : Fin m → Fin n → ℝ) (hrow : ∀ i, vecNorm2 (A i) ≤ 1) (yv : Fin m → ℝ)
@@ -305,11 +261,10 @@ theorem glmGradient_lipschitz_of_row_norm_le {m n : ℕ} (hm : 0 < m)
     (rectOpNorm2Le_sqrt_card_of_row_norm_le A hrow) yv hδ x x'
   rwa [inv_mul_mul_sqrt_sq hm] at h
 
-/-- **GLM smoothness with `L_F ≤ L_σ`** (Appendix A.4: Assumptions 5.1 and 5.2
-supply the smoothness of Assumption 5.5). If every row of `A` has 2-norm at
-most `1`, `m ≥ 1`, `δ = -∂ℓ/∂r`, and `|δ(r, y) - δ(r', y)| ≤ L_σ |r - r'|`,
-then the GLM objective and its gradient satisfy `FirstOrderSmooth` with
-`L_F = L_σ`. -/
+/-- **GLM smoothness with `L_F ≤ L_σ`** (Appendix A.4: Assumptions 5.1 and 5.2 supply the
+smoothness of Assumption 5.5). If every row of `A` has 2-norm at most `1`, `m ≥ 1`,
+`δ = -∂ℓ/∂r`, and `δ` is `L_σ`-Lipschitz in the margin as in `glmGradient_lipschitz`, then the
+GLM objective and its gradient satisfy `FirstOrderSmooth` with `L_F = L_σ`. -/
 theorem glm_firstOrderSmooth_of_row_norm_le {m n : ℕ} (hm : 0 < m)
     (ℓ δ : ℝ → ℝ → ℝ) (Lσ : ℝ) (hLσ : 0 ≤ Lσ)
     (A : Fin m → Fin n → ℝ) (hrow : ∀ i, vecNorm2 (A i) ≤ 1) (yv : Fin m → ℝ)
@@ -322,10 +277,8 @@ theorem glm_firstOrderSmooth_of_row_norm_le {m n : ℕ} (hm : 0 < m)
 
 /-! ## The region `X_R` -/
 
-/-- **`X_R` contains a point other than an interior point** (Assumption 5.5).
-If `‖x⋆‖₂ < R` and `n ≥ 1`, then `X_R = {x : ‖x‖₂ ≤ R}` contains a point
-`y ≠ x⋆`. This is the hypothesis `hX2` of
-`casgd_paper_global_finite_horizon_of_optimization_model` for `X = X_R`. -/
+/-- **`X_R` contains a point other than an interior point** (Assumption 5.5). If `‖x⋆‖₂ < R` and
+`n ≥ 1`, then `X_R = {x : ‖x‖₂ ≤ R}` contains a point `y ≠ x⋆`. -/
 theorem exists_mem_ball_ne_of_norm_lt {n : ℕ} (hn : 0 < n) (R : ℝ)
     (xstar : Fin n → ℝ) (hxstar : vecNorm2 xstar < R) :
     ∃ y ∈ {x : Fin n → ℝ | vecNorm2 x ≤ R}, y ≠ xstar := by

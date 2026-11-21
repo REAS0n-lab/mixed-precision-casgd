@@ -1,5 +1,3 @@
--- SStep/CASGD/Losses.lean
-
 import Mathlib.Analysis.SpecialFunctions.Sigmoid
 import Mathlib.Analysis.Calculus.MeanValue
 import LeanFpAnalysis.FP.Model
@@ -7,19 +5,12 @@ import LeanFpAnalysis.FP.Model
 /-!
 # Residual functions of linear and logistic regression
 
-Assumption 5.2 requires the residual `δ(r, y) = -∂L/∂r` to be `L_σ`-Lipschitz
-in the margin `r` and bounded by `D_δ` on the margin range of the analysis, and
-the residual kernel to satisfy `|fl(δ) - δ| ≤ C_δ u_σ D_δ` per component. This
-file proves these properties for the two losses that satisfy Assumption 5.2.
-
-* Linear regression, `δ(r, y) = y - r`: `L_σ = 1`; `D_δ = Ymax + R` for labels
-  `|y_i| ≤ Ymax` and margins `|r| ≤ R`; `C_δ = 1` for one rounded subtraction
-  (Lemma A.3(i)).
-* Logistic regression, `δ(r, y) = y (1 - sigmoid(y r))`: `L_σ = 1/4` and
-  `D_δ = 1` for labels with `|y| ≤ 1`, in particular `y ∈ {-1, +1}`.
-
-`ResidualKernel` proves Lemma A.3 for the residual kernels, including the
-logistic kernel of Eq. (23).
+The properties required by Assumption 5.2 of the residual `δ(r, y) = -∂L/∂r`, for the two losses
+that satisfy it. Linear regression, `δ(r, y) = y - r`: `L_σ = 1`; `D_δ = Ymax + R` for labels
+`|y_i| ≤ Ymax` and margins `|r| ≤ R`; `C_δ = 1` for one rounded subtraction (Lemma A.3(i)).
+Logistic regression, `δ(r, y) = y (1 - sigmoid(y r))`: `L_σ = 1/4` and `D_δ = 1` for labels with
+`|y| ≤ 1`, in particular `y ∈ {-1, +1}`. `ResidualKernel` proves Lemma A.3 for the residual
+kernels, including the logistic kernel of Eq. (23).
 -/
 
 namespace SStep.CASGD
@@ -28,16 +19,14 @@ open LeanFpAnalysis.FP
 
 /-! ## Linear regression -/
 
-/-- Residual of linear regression with the squared loss, `δ(r, y) = y - r`
-(Section 3.1). -/
+/-- Residual of linear regression with the squared loss, `δ(r, y) = y - r` (Section 3.1). -/
 def leastSquaresResidual (y r : ℝ) : ℝ := y - r
 
 /-- The residual `y - r` computed with one rounded subtraction. -/
 noncomputable def leastSquaresRoundedResidual (fp : FPModel) (y r : ℝ) : ℝ :=
   fp.fl_sub y r
 
-/-- The linear-regression residual is `1`-Lipschitz in the margin: `L_σ = 1`
-in Assumption 5.2. -/
+/-- The linear-regression residual is `1`-Lipschitz in the margin: `L_σ = 1` in Assumption 5.2. -/
 theorem leastSquaresResidual_lipschitz (y : ℝ) :
     ∀ r r', |leastSquaresResidual y r - leastSquaresResidual y r'| ≤ 1 * |r - r'| := by
   intro r r'
@@ -45,9 +34,8 @@ theorem leastSquaresResidual_lipschitz (y : ℝ) :
   rw [show y - r - (y - r') = r' - r by ring]
   simp [abs_sub_comm]
 
-/-- One rounded subtraction gives `|fl(δ) - δ| ≤ u |δ|` (Lemma A.3(i)). The
-operands `y` and `r` enter the subtraction without conversion, which is the
-first case of Lemma A.3(i). -/
+/-- One rounded subtraction gives `|fl(δ) - δ| ≤ u |δ|`. The operands `y` and `r` enter the
+subtraction without conversion, which is the first case of Lemma A.3(i). -/
 theorem leastSquaresRoundedResidual_error_le (fp : FPModel) (y r : ℝ) :
     |leastSquaresRoundedResidual fp y r - leastSquaresResidual y r| ≤
       fp.u * |leastSquaresResidual y r| := by
@@ -60,9 +48,8 @@ theorem leastSquaresRoundedResidual_error_le (fp : FPModel) (y r : ℝ) :
     _ ≤ |y - r| * fp.u := mul_le_mul_of_nonneg_left hδ (abs_nonneg _)
     _ = fp.u * |y - r| := by ring
 
-/-- If `|δ| ≤ D_δ`, then `|fl(δ) - δ| ≤ 1 * u * D_δ`. This is the
-residual-kernel bound of Assumption 5.2 with `C_δ = 1` and `u_σ = fp.u`
-(Lemma A.3(i)). -/
+/-- If `|δ| ≤ D_δ`, then `|fl(δ) - δ| ≤ 1 * u * D_δ`: the residual-kernel bound of Assumption 5.2
+with `C_δ = 1` and `u_σ = fp.u` (Lemma A.3(i)). -/
 theorem leastSquaresRoundedResidual_error_le_Ddelta (fp : FPModel) (y r Ddelta : ℝ)
     (hres : |leastSquaresResidual y r| ≤ Ddelta) :
     |leastSquaresRoundedResidual fp y r - leastSquaresResidual y r| ≤
@@ -109,9 +96,8 @@ theorem sigmoid_lipschitz_abs (z z' : ℝ) :
   have h := sigmoidLipschitz.norm_sub_le z z'
   simpa [Real.norm_eq_abs, Real.coe_toNNReal _ (by norm_num : (0 : ℝ) ≤ 1 / 4)] using h
 
-/-- The logistic residual is `1/4`-Lipschitz in the margin for a label with
-`|y| ≤ 1`: `L_σ = 1/4` in Assumption 5.2.
-`logisticResidual_lipschitz_binary` is the case `y ∈ {-1, +1}`. -/
+/-- The logistic residual is `1/4`-Lipschitz in the margin for a label with `|y| ≤ 1`:
+`L_σ = 1/4` in Assumption 5.2. -/
 theorem logisticResidual_lipschitz (y : ℝ) (hy : |y| ≤ 1) :
     ∀ r r', |logisticResidual y r - logisticResidual y r'| ≤
       (1 / 4 : ℝ) * |r - r'| := by
@@ -147,8 +133,7 @@ theorem logisticResidual_lipschitz_binary (y : ℝ) (hy : y = -1 ∨ y = 1) :
     rcases hy with hy | hy <;> simp [hy]
   exact logisticResidual_lipschitz y hyabs
 
-/-- `|δ| ≤ 1` for the logistic residual with `|y| ≤ 1`: `D_δ = 1` in
-Assumption 5.2. -/
+/-- `|δ| ≤ 1` for the logistic residual with `|y| ≤ 1`: `D_δ = 1` in Assumption 5.2. -/
 theorem logisticResidual_abs_le_one (y : ℝ) (hy : |y| ≤ 1) (r : ℝ) :
     |logisticResidual y r| ≤ 1 := by
   dsimp [logisticResidual]

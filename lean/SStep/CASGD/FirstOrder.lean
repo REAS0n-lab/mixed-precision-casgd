@@ -1,29 +1,14 @@
--- SStep/CASGD/FirstOrder.lean
-
 import SStep.CASGD.LocalModel
 
 /-!
 # First-order expansion of `ρ_block` and the grouping of Corollary 5.7
 
-Real algebra on the scalars of `LocalBudget`.
-
-* `le_gammaQ`, `gammaQ_nonneg`: `q u ≤ γ_q^{(u)}` and `0 ≤ γ_q^{(u)}` when
-  `0 ≤ u` and `q u < 1` (Eq. (1)).
-* `LocalBudget.E_uA`, ..., `LocalBudget.E_ux`: the nine rows of Eq. (12), and
-  `LocalBudget.firstOrderSum`, their sum `∑_* E_*`.
-* `LocalBudget.ρblock_sub_firstOrderSum_nonneg`: the remainder
-  `R^{(2)}_mix = ρ_block - ∑_* E_*` of Eq. (12) is nonnegative, for the
-  correction coefficients of Theorem 5.6 (`CorrectionCoeffs.paper`) and
-  first-order kernel factors `φ_*^{(1)} ≤ φ_*`. This is the last sentence of
-  the paragraph "First-order expansion" of Appendix A.1.
-* `LocalBudget.E_r`, `E_G`, `E_inner`, `E_σ`, `E_step`: the five groups of
-  Eq. (14).
-* `LocalBudget.firstOrderSum_le_grouped`: Eq. (13) of Corollary 5.7,
-  `∑_* E_* ≤ E_step + E_r + E_G + E_inner + E_σ`, at a common unit roundoff.
-
-The first-order kernel factors `φ_r^{(1)}`, `φ_G^{(1)}`, `φ_g^{(1)}` are free
-real parameters; their relation to the kernel factors of Eq. (2) enters only
-through the hypotheses of the two theorems.
+Real algebra on the scalars of `LocalBudget`: the nine rows of Eq. (12) and their sum
+`LocalBudget.firstOrderSum`, the nonnegativity of the remainder `R^{(2)}_mix` of Eq. (12)
+(`LocalBudget.ρblock_sub_firstOrderSum_nonneg`), and Eq. (13) of Corollary 5.7
+(`LocalBudget.firstOrderSum_le_grouped`). The first-order kernel factors `φ_r^{(1)}`,
+`φ_G^{(1)}`, `φ_g^{(1)}` are free real parameters; their relation to the kernel factors of
+Eq. (2) enters only through the hypotheses of the two theorems.
 -/
 
 open LeanFpAnalysis.FP
@@ -31,8 +16,7 @@ open scoped BigOperators
 
 namespace SStep.CASGD
 
-/-- `q u ≤ γ_q^{(u)}` for `0 ≤ u` and `q u < 1` (Eq. (1)): the factor `γ_q^{(u)}`
-majorizes its first-order part, as used in the proof of Corollary 5.7. -/
+/-- `q u ≤ γ_q^{(u)}` for `0 ≤ u` and `q u < 1` (Eq. (1)). -/
 theorem le_gammaQ (q : ℕ) {u : ℝ} (hu : 0 ≤ u) (hq : (q : ℝ) * u < 1) :
     (q : ℝ) * u ≤ gammaQ q u := by
   have h0 : 0 ≤ (q : ℝ) * u := mul_nonneg (Nat.cast_nonneg q) hu
@@ -46,13 +30,11 @@ theorem gammaQ_nonneg (q : ℕ) {u : ℝ} (hu : 0 ≤ u) (hq : (q : ℝ) * u < 1
   (mul_nonneg (Nat.cast_nonneg q) hu).trans (le_gammaQ q hu hq)
 
 namespace LocalBudget
-
 variable (B : LocalBudget)
 
 /-! ## The nine rows of Eq. (12) -/
 
-/-- `E_{u_A} = α ‖Y‖₂ K_s L_σ u_A T_r + 2 α² ‖Y‖₂ K_s L_σ u_A T_G + α u_A T_g`
-(Eq. (12)). -/
+/-- `E_{u_A} = α ‖Y‖₂ K_s L_σ u_A T_r + 2 α² ‖Y‖₂ K_s L_σ u_A T_G + α u_A T_g` (Eq. (12)). -/
 def E_uA : ℝ :=
   B.α * B.normY * B.Ks * B.Lσ * B.uA * B.Tr
     + 2 * B.α ^ 2 * B.normY * B.Ks * B.Lσ * B.uA * B.TG + B.α * B.uA * B.Tg
@@ -69,9 +51,8 @@ def E_uG (φG1 : ℝ) : ℝ := B.α ^ 2 * B.normY * B.Ks * B.Lσ * φG1 * B.TG
 /-- `E_{u_{AR,G}} = α² ‖Y‖₂ K_s L_σ κ_{AR,G} T_G` (Eq. (12)). -/
 def E_uARG : ℝ := B.α ^ 2 * B.normY * B.Ks * B.Lσ * B.κG * B.TG
 
-/-- `E_{u_c} = α ‖Y‖₂ K_s L_σ u_c T_r + 2 α² ‖Y‖₂ K_s L_σ u_c T_G
-+ α² ‖Y‖₂ K_s L_σ u_c T_c` (Eq. (12)), for the unit roundoff `uc` of the
-correction. -/
+/-- `E_{u_c} = α ‖Y‖₂ K_s L_σ u_c T_r + 2 α² ‖Y‖₂ K_s L_σ u_c T_G + α² ‖Y‖₂ K_s L_σ u_c T_c`
+(Eq. (12)), for the unit roundoff `uc` of the correction. -/
 def E_uc (uc : ℝ) : ℝ :=
   B.α * B.normY * B.Ks * B.Lσ * uc * B.Tr
     + 2 * B.α ^ 2 * B.normY * B.Ks * B.Lσ * uc * B.TG
@@ -87,26 +68,18 @@ def E_ug (φg1 : ℝ) : ℝ := B.α * φg1 * B.Tg
 /-- `E_{u_x} = u_x (‖x⁽ˢ⁾‖₂ + α ‖Yᵀ d‖₂)` (Eq. (12)). -/
 def E_ux : ℝ := B.ux * (B.normXs + B.α * B.normYtd)
 
-/-- `∑_* E_*`, the sum of the nine rows of Eq. (12), for the unit roundoff `uc`
-of the correction and the first-order kernel factors `φ_r^{(1)}`, `φ_G^{(1)}`,
-`φ_g^{(1)}`. -/
+/-- `∑_* E_*`, the sum of the nine rows of Eq. (12), for the unit roundoff `uc` of the correction
+and the first-order kernel factors `φ_r^{(1)}`, `φ_G^{(1)}`, `φ_g^{(1)}`. -/
 noncomputable def firstOrderSum (uc φr1 φG1 φg1 : ℝ) : ℝ :=
   B.E_uA + B.E_ur φr1 + B.E_uARr + B.E_uG φG1 + B.E_uARG + B.E_uc uc + B.E_uσ
     + B.E_ug φg1 + B.E_ux
 
 /-- **First-order expansion** (Eq. (12)): `ρ_block = ∑_* E_* + R^{(2)}_mix` with
-`R^{(2)}_mix = ρ_block - ∑_* E_* ≥ 0`; equivalently `∑_* E_* ≤ ρ_block`.
-
-Hypotheses: the coefficients of `KernelParams` are nonnegative; the correction
-coefficients are those of Theorem 5.6 for a unit roundoff `0 ≤ u_c` with
-`(s - 1) b u_c < 1`; `α`, `K_s`, `‖H_L‖₂`, `‖Y‖₂`, `β_Y`, `T_r`, `T_G`, `T_c`,
-`T_g`, and `‖Yᵀ d‖₂` are nonnegative; `τ < 1`; and the first-order kernel
-factors satisfy `φ_r^{(1)} ≤ φ_r`, `φ_G^{(1)} ≤ φ_G`, `φ_g^{(1)} ≤ φ_g`.
-
-The proof follows Appendix A.1: `θ_r ≥ u_A + φ_r + κ_{AR,r}`,
-`θ_G ≥ 2 u_A + φ_G + κ_{AR,G}`, `θ_g ≥ u_A + φ_g`,
-`B_c ≥ u_c T_r + 2 α u_c T_G + α u_c T_c`, `A_out ≥ α ‖Y‖₂`,
-`B_x ≥ u_x (‖x⁽ˢ⁾‖₂ + α ‖Yᵀ d‖₂)`, and `1 / (1 - τ) ≥ 1` because `0 ≤ τ < 1`. -/
+`R^{(2)}_mix = ρ_block - ∑_* E_* ≥ 0`. Hypotheses: the coefficients of `KernelParams` are
+nonnegative; the correction coefficients are those of Theorem 5.6 for a unit roundoff `0 ≤ u_c`
+with `(s - 1) b u_c < 1`; `α`, `K_s`, `‖H_L‖₂`, `‖Y‖₂`, `β_Y`, `T_r`, `T_G`, `T_c`, `T_g`, and
+`‖Yᵀ d‖₂` are nonnegative; `τ < 1`; and the first-order kernel factors satisfy `φ_r^{(1)} ≤ φ_r`,
+`φ_G^{(1)} ≤ φ_G`, `φ_g^{(1)} ≤ φ_g`. -/
 theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
     (hR : B.toKernelParams.Nonneg)
     (hcorr : B.corr = CorrectionCoeffs.paper B.s B.b uc)
@@ -118,7 +91,6 @@ theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
     0 ≤ B.ρblock - B.firstOrderSum uc φr1 φG1 φg1 := by
   have huA := hR.uA
   have hux := hR.ux
-  -- Per-source factors of Eq. (8).
   have hθr : B.uA + B.φr + B.κr ≤ B.θr := by
     unfold KernelParams.θr
     linarith [mul_nonneg huA hR.φr, mul_nonneg (add_nonneg huA hR.φr) hR.κr,
@@ -137,7 +109,6 @@ theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
   have hθG0 : 0 ≤ B.θG := by linarith [hR.φG, hR.κG]
   have hθg0 : 0 ≤ B.θg := by linarith [hR.φg]
   have hψ : 0 ≤ B.ψc := add_nonneg hR.aG (mul_nonneg hR.ac (Nat.cast_nonneg _))
-  -- Correction coefficients of Theorem 5.6.
   have har : B.corr.ar = uc := by rw [hcorr]; rfl
   have haG : 2 * uc ≤ B.corr.aG := by
     rw [hcorr]
@@ -150,7 +121,6 @@ theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
     rw [hcorr]
     simp only [CorrectionCoeffs.paper]
     linarith [mul_le_mul_of_nonneg_left h1 huc]
-  -- Budgets of Eq. (9).
   have hBr : (B.uA + φr1 + B.κr) * B.Tr ≤ B.Br :=
     mul_le_mul_of_nonneg_right (by linarith) hTr
   have hBG : B.α * (2 * B.uA + φG1 + B.κG) * B.TG ≤ B.BG :=
@@ -177,7 +147,6 @@ theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
     mul_nonneg (mul_nonneg (mul_nonneg hR.Cδ hR.uσ) hR.Dδ) (Real.sqrt_nonneg _)
   have hBg : (B.uA + φg1) * B.Tg ≤ B.Bg := mul_le_mul_of_nonneg_right (by linarith) hTg
   have hBg0 : 0 ≤ B.Bg := mul_nonneg hθg0 hTg
-  -- `Q`, `τ`, and the residual-history bound of Eq. (10).
   have hQ : B.Lσ * ((B.uA + φr1 + B.κr) * B.Tr + B.α * (2 * B.uA + φG1 + B.κG) * B.TG
       + (uc * B.Tr + B.α * (2 * uc) * B.TG + B.α * uc * B.Tc)) + B.Bσ ≤ B.Q := by
     have h := mul_le_mul_of_nonneg_left (add_le_add (add_le_add hBr hBG) hBc) hR.Lσ
@@ -194,7 +163,6 @@ theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
     unfold epsBound
     rw [le_div_iff₀ (by linarith)]
     linarith [mul_nonneg hKQ0 hτ0]
-  -- `A_out` and `B_out` of Eq. (10).
   have hκg0 : 0 ≤ B.κg := mul_nonneg hθg0 hβY
   have hcx0 : 0 ≤ B.cx := mul_nonneg hux (by linarith)
   have hA : B.α * B.normY ≤ B.Aout := by
@@ -210,7 +178,6 @@ theorem ρblock_sub_firstOrderSum_nonneg {uc φr1 φG1 φg1 : ℝ}
     have h := mul_le_mul_of_nonneg_left hBg hα
     unfold Bout
     linarith
-  -- Assembly: `α ‖Y‖₂ K_s Q^{(1)} ≤ A_out K_s Q / (1 - τ)`.
   have hε1 := (mul_le_mul_of_nonneg_left hQ hKs).trans hε
   have hm1 := mul_le_mul_of_nonneg_left hε1 (mul_nonneg hα hY)
   have hm2 : B.α * B.normY * B.epsBound ≤ B.Aout * B.epsBound :=
@@ -241,24 +208,13 @@ noncomputable def E_step (u : ℝ) : ℝ :=
   B.α * (2 * u + gammaQ (B.s * B.b) u) * B.Tg + u * B.normXs
 
 /-- **Grouping of Corollary 5.7** (Eq. (13), (14)): at a common unit roundoff `u`,
-
-  `∑_* E_* ≤ E_step + E_r + E_G + E_inner + E_σ`.
-
-Hypotheses: `u_A = u_σ = u_x = u`, the correction roundoff is `u`,
-`κ_{AR,r} = κ_{AR,G} = C(P) u`; the first-order kernel factors satisfy
-`φ_r^{(1)} ≤ γ_{n_loc}^{(u)}`, `φ_G^{(1)} ≤ γ_{n_loc}^{(u)}`,
-`φ_g^{(1)} ≤ γ_{sb}^{(u)}` (by `le_gammaQ` this holds for `n_loc u`, `n_loc u`,
-`s b u`); `‖Yᵀ d‖₂ ≤ T_g`; and `u`, `α`, `‖Y‖₂`, `K_s`, `L_σ`, `T_r`, `T_G`,
-`T_g` are nonnegative. The inequality `‖Yᵀ d‖₂ ≤ T_g` is a hypothesis here.
-
-The `T_r` summands carry `u`, `φ_r^{(1)}`, `C(P) u`, `u`; the `T_G` summands
-carry `2u`, `φ_G^{(1)}`, `C(P) u`, `2u`; the `T_g` summands carry `u`,
-`φ_g^{(1)}`, and `u` from `E_{u_x} ≤ u ‖x⁽ˢ⁾‖₂ + α u T_g`.
-
-The grouped sum bounds only the first-order part `∑_* E_*` of `ρ_block`. It is
-not a bound on `ρ_block` or on the error `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂`, because `ρ_block`
-also contains the remainder `R^{(2)}_mix ≥ 0` of
-`ρblock_sub_firstOrderSum_nonneg`. -/
+`∑_* E_* ≤ E_step + E_r + E_G + E_inner + E_σ`. Hypotheses: `u_A = u_σ = u_x = u`, the correction
+roundoff is `u`, `κ_{AR,r} = κ_{AR,G} = C(P) u`; `φ_r^{(1)} ≤ γ_{n_loc}^{(u)}`,
+`φ_G^{(1)} ≤ γ_{n_loc}^{(u)}`, `φ_g^{(1)} ≤ γ_{sb}^{(u)}` (by `le_gammaQ` this holds for `n_loc u`,
+`n_loc u`, `s b u`); `‖Yᵀ d‖₂ ≤ T_g`, which is a hypothesis here; and `u`, `α`, `‖Y‖₂`, `K_s`,
+`L_σ`, `T_r`, `T_G`, `T_g` are nonnegative. The grouped sum bounds only the first-order part
+`∑_* E_*` of `ρ_block`. It is not a bound on `ρ_block` or on the error `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂`, because
+`ρ_block` also contains the remainder `R^{(2)}_mix ≥ 0` of `ρblock_sub_firstOrderSum_nonneg`. -/
 theorem firstOrderSum_le_grouped {u CP φr1 φG1 φg1 : ℝ} {nloc : ℕ}
     (huA : B.uA = u) (hκr : B.κr = CP * u) (hκG : B.κG = CP * u)
     (huσ : B.uσ = u) (hux : B.ux = u)
@@ -281,5 +237,4 @@ theorem firstOrderSum_le_grouped {u CP φr1 φG1 φg1 : ℝ} {nloc : ℕ}
   linarith
 
 end LocalBudget
-
 end SStep.CASGD

@@ -1,41 +1,16 @@
--- SStep/CASGD/MiniBatch.lean
-
 import SStep.CASGD.SamplingModel
 import SStep.CASGD.LocalModel
 
 /-!
 # The mini-batch gradient of the GLM and the exact CA-SGD block
 
-Assumption 5.5 states three properties of the optimization model that
-`casgd_paper_global_finite_horizon_uniform_sampling` (Theorem 5.8) takes as
-hypotheses on a single draw or uses in the form of its block map: the
-mini-batch gradient `∇F_I` is unbiased, `E‖∇F_I(x) - ∇F(x)‖₂² ≤ σ_F²/b`, and the
-exact CA-SGD block with parameter `s` is the composition of `s` mini-batch SGD
-steps with `η = b α`. This module derives the three properties for the GLM of
-`LocalModel` (`glmSampleGradient`, `glmGradient`, `glmBatchGradient`). A draw is
-a mini-batch `I : Fin b → Fin m` of `b` independent uniform row indices
-(sampling with replacement).
-
-## Main results
-
-* `glmBatchGradient_unbiased`: `E_I ∇F_I(x) = ∇F(x)`.
-* `glmBatchGradient_variance`: `E_I ‖∇F_I(x) - ∇F(x)‖₂²` equals `1/b` times the
-  per-sample variance `glmSampleVariance`; `glmBatchGradient_variance_le` is the
-  resulting bound `σ_F²/b`, the form of `hdrawVar` in Theorem 5.8.
-* `glmSampleVariance_le_sq_of_bounded_residual`: under Assumption 5.1
-  (`‖a_i‖₂ ≤ 1`) and the residual bound of Assumption 5.2 (`|δ| ≤ D_δ` at the
-  margins `a_i x`), the per-sample variance is at most `D_δ²`.
-* `OuterIteration.xin` and the lemmas `OuterIteration.IsExact.*`: the exact
-  inner loop of Appendix A.1 (`OuterIteration.IsExact`) is the mini-batch SGD
-  recursion on the blocks of `b` rows; the corrected margin of a row is its
-  margin at the current inner iterate.
-* `stochasticBlockState_glmBatchGradient_eq_xin`,
-  `stochasticBlockState_glmBatchGradient_eq_xs`: on a sample path, the block map
-  of Theorem 5.8 with `gstoch = glmBatchGradient` and `η = b α` produces the
-  inner iterates and the exact iterate `x⁽ˢ⁾` of an exact outer iteration whose
-  block consists of the sampled rows.
-* `OuterIteration.exists_isExact`: every choice of block, labels, starting
-  iterate, step size, and residual admits an exact inner loop and iterate.
+Three properties stated in Assumption 5.5 and used by Theorem 5.8 are derived for the GLM of
+`LocalModel`: the mini-batch gradient `∇F_I` is unbiased (`glmBatchGradient_unbiased`);
+`E‖∇F_I(x) - ∇F(x)‖₂² ≤ σ_F²/b`, given a bound `σ_F²` on the per-sample variance
+(`glmBatchGradient_variance_le`); and the exact CA-SGD block with parameter `s` is the
+composition of `s` mini-batch SGD steps with `η = b α`
+(`stochasticBlockState_glmBatchGradient_eq_xs`). A draw is a mini-batch `I : Fin b → Fin m` of
+`b` independent uniform row indices (sampling with replacement).
 -/
 
 open LeanFpAnalysis.FP
@@ -53,9 +28,8 @@ theorem finiteUniformExpectation_sum (Ω : Type) [Fintype Ω] [Nonempty Ω]
   unfold finiteUniformExpectation
   rw [Finset.sum_comm, Finset.mul_sum]
 
-/-- Unbiasedness of the mini-batch gradient (Assumption 5.5): for a mini-batch
-`I` of `b ≥ 1` independent uniform row indices, `E_I ∇F_I(x) = ∇F(x)`
-componentwise, for every `x`. -/
+/-- Unbiasedness of the mini-batch gradient (Assumption 5.5): for a mini-batch `I` of `b ≥ 1`
+independent uniform row indices, `E_I ∇F_I(x) = ∇F(x)` componentwise, for every `x`. -/
 theorem glmBatchGradient_unbiased {m n : ℕ} [NeZero m] (δ : ℝ → ℝ → ℝ)
     (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) {b : ℕ} (hb : 0 < b)
     (x : Fin n → ℝ) (k : Fin n) :
@@ -79,12 +53,10 @@ theorem glmBatchGradient_unbiased {m n : ℕ} [NeZero m] (δ : ℝ → ℝ → �
 /-! ## The exact inner loop as mini-batch SGD steps -/
 
 namespace OuterIteration
-
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
 
 /-- Inner iterate before inner step `j` of the exact outer iteration:
-`x_j = x + α ∑_{i : i / b < j} d_i Y_iᵀ`, the starting iterate updated with the
-residuals of the blocks `0, …, j - 1`. -/
+`x_j = x + α ∑_{i : i / b < j} d_i Y_iᵀ`. -/
 def xin (j : ℕ) : Fin n → ℝ :=
   fun k => D.x k + D.α * ∑ i : Fin (s * b), if (i : ℕ) / b < j then D.Y i k * D.d i else 0
 
@@ -125,22 +97,19 @@ private theorem xin_succ_aux (j : ℕ) (k : Fin n) :
   · simp [Nat.not_lt.mpr h.le, h.ne', Nat.not_lt.mpr (Nat.succ_le_of_lt h)]
 
 namespace IsExact
-
 variable {D}
 
 /-- The inner iterate after the `s` inner steps is the exact iterate `x⁽ˢ⁾`. -/
 theorem xin_last (hD : D.IsExact) : D.xin s = D.xs :=
   funext fun k => (D.xin_last_aux k).trans (hD.update k).symm
 
-/-- Residual correction (Appendix A.1): the corrected margin `z_i = (r + α G_L d)_i`
-of a row `i` of inner step `j = i / b` is the margin `Y_i x_j` of that row at the
-inner iterate `x_j`. -/
+/-- Residual correction (Appendix A.1): the corrected margin `z_i = (r + α G_L d)_i` of a row `i`
+of inner step `j = i / b` is the margin `Y_i x_j` of that row at the inner iterate `x_j`. -/
 theorem margin_eq_xin (hD : D.IsExact) (i : Fin (s * b)) :
     D.z i = ∑ k : Fin n, D.Y i k * D.xin ((i : ℕ) / b) k :=
   (hD.margin i).trans (D.margin_xin_aux i).symm
 
-/-- The exact residual of a row `i` of inner step `j = i / b` is the residual at
-the inner iterate `x_j`: `d_i = δ(Y_i x_j, y_i)`. -/
+/-- The exact residual of a row `i` of inner step `j = i / b` is `d_i = δ(Y_i x_j, y_i)`. -/
 theorem residual_eq_xin (hD : D.IsExact) (i : Fin (s * b)) :
     D.d i = D.δ (∑ k : Fin n, D.Y i k * D.xin ((i : ℕ) / b) k) (D.y i) := by
   rw [← hD.margin_eq_xin i]
@@ -162,13 +131,11 @@ theorem xin_succ (hD : D.IsExact) (j : ℕ) (k : Fin n) :
   · rfl
 
 end IsExact
-
 end OuterIteration
 
 /-! ## The exact block on a sample path -/
 
-/-- The rows of block `j < s` of `Fin (s * b)` are indexed by `Fin b` through
-`i ↦ i % b`. -/
+/-- The rows of block `j < s` of `Fin (s * b)` are indexed by `Fin b` through `i ↦ i % b`. -/
 private theorem sum_block_eq (s : ℕ) {b : ℕ} (hb : 0 < b) {j : ℕ} (hj : j < s)
     (f : Fin b → ℝ) :
     (∑ i : Fin (s * b),
@@ -187,19 +154,14 @@ private theorem sum_block_eq (s : ℕ) {b : ℕ} (hb : 0 < b) {j : ℕ} (hj : j 
   · intro hj'
     exact absurd (Finset.mem_univ _) hj'
 
-/-- The exact CA-SGD block is the composition of mini-batch SGD steps
-(Assumption 5.5), on a sample path of mini-batches `Fin b → Fin m`.
-
-Let `D` be an exact outer iteration (`hD`) with `α = η / b` and residual `δ`,
-whose block consists of the rows sampled in outer iteration `h`: row `i` of the
-block is row `I (i % b)` of `A`, with label `yv (I (i % b))`, where `I` is draw
-number `h * s + i / b` of the sample path `ω` (`hY`, `hy`; these are
-hypotheses). Let `X` be a random iterate with `X ω = D.x`. Then, for `t ≤ s`,
-the random iterate after `t` steps `x ↦ x - η ∇F_I(x)` of block `h`, evaluated
-at `ω`, is the inner iterate `D.xin t`.
-
-The draws are read with `samplePathDraw`; for `(h + 1) * s ≤ T` all of them are
-draws of the sample path. -/
+/-- The exact CA-SGD block is the composition of mini-batch SGD steps (Assumption 5.5), on a
+sample path of mini-batches `Fin b → Fin m`. Let `D` be an exact outer iteration (`hD`) with
+`α = η / b` and residual `δ`, whose block consists of the rows sampled in outer iteration `h`:
+row `i` of the block is row `I (i % b)` of `A`, with label `yv (I (i % b))`, where `I` is draw
+number `h * s + i / b` of the sample path `ω` (`hY`, `hy`; these are hypotheses). Let `X` be a
+random iterate with `X ω = D.x`. Then, for `t ≤ s`, the random iterate after `t` steps
+`x ↦ x - η ∇F_I(x)` of block `h`, evaluated at `ω`, is the inner iterate `D.xin t`. The draws are
+read with `samplePathDraw`; for `(h + 1) * s ≤ T` all of them are draws of the sample path. -/
 theorem stochasticBlockState_glmBatchGradient_eq_xin {m n s b P T : ℕ} [NeZero m]
     (δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) (η : ℝ) (hb : 0 < b)
     (ω : SamplePath T (Fin b → Fin m)) (h : ℕ)
@@ -246,10 +208,9 @@ theorem stochasticBlockState_glmBatchGradient_eq_xin {m n s b P T : ℕ} [NeZero
       rw [Finset.sum_congr rfl (fun r _ => mul_comm _ _)]
       ring
 
-/-- The block map of Theorem 5.8 for the GLM is the exact outer iteration: under
-the hypotheses of `stochasticBlockState_glmBatchGradient_eq_xin`, the random
-iterate after the `s` mini-batch SGD steps of block `h`, evaluated at `ω`, is
-the exact iterate `x⁽ˢ⁾ = x + α Yᵀ d` of Algorithm 1. -/
+/-- The block map of Theorem 5.8 for the GLM is the exact outer iteration: under the hypotheses
+of `stochasticBlockState_glmBatchGradient_eq_xin`, the random iterate after the `s` steps of
+block `h`, evaluated at `ω`, is the exact iterate `x⁽ˢ⁾ = x + α Yᵀ d` of Algorithm 1. -/
 theorem stochasticBlockState_glmBatchGradient_eq_xs {m n s b P T : ℕ} [NeZero m]
     (δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) (η : ℝ) (hb : 0 < b)
     (ω : SamplePath T (Fin b → Fin m)) (h : ℕ)
@@ -267,9 +228,8 @@ theorem stochasticBlockState_glmBatchGradient_eq_xs {m n s b P T : ℕ} [NeZero 
 
 /-! ## Variance of the mini-batch gradient -/
 
-/-- Independence of two coordinates of a uniform product: for `j' ≠ j`, the
-uniform average over `ι → Row` of `f (w j) * g (w j')` is the product of the
-uniform averages of `f` and `g` over `Row`. -/
+/-- Independence of two coordinates of a uniform product: for `j' ≠ j`, the uniform average over
+`ι → Row` of `f (w j) * g (w j')` is the product of the uniform averages of `f` and `g`. -/
 theorem finiteUniformExpectation_pi_coordinate_mul (ι : Type) [Fintype ι]
     [DecidableEq ι] (Row : Type) [Fintype Row] [Nonempty Row]
     {j j' : ι} (hj : j' ≠ j) (f g : Row → ℝ) :
@@ -297,9 +257,7 @@ theorem finiteUniformExpectation_pi_coordinate_mul (ι : Type) [Fintype ι]
     _ = finiteUniformExpectation Row f * finiteUniformExpectation Row g := by
           rw [finiteUniformExpectation_const_mul, mul_comm]
 
-/-- Second moment of a sum of independent centred draws: if `u` has uniform
-average zero over `Row`, the uniform average over `ι → Row` of `(∑_t u (w t))²`
-is `|ι|` times the uniform average of `u²`; the cross terms vanish. -/
+/-- Second moment of a sum of independent centred draws; the cross terms vanish. -/
 private theorem finiteUniformExpectation_pi_sum_sq (ι : Type) [Fintype ι]
     [DecidableEq ι] (Row : Type) [Fintype Row] [Nonempty Row] (u : Row → ℝ)
     (hu : finiteUniformExpectation Row u = 0) :
@@ -320,20 +278,14 @@ private theorem finiteUniformExpectation_pi_sum_sq (ι : Type) [Fintype ι]
   simp only [finiteUniformExpectation_sum, hterm, Finset.sum_ite_eq', Finset.mem_univ,
     if_true, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, sq]
 
-/-- Per-sample gradient variance of the GLM at `x`:
-`m⁻¹ ∑_i ‖∇ℓ_i(x) - ∇F(x)‖₂²`. -/
+/-- Per-sample gradient variance of the GLM at `x`: `m⁻¹ ∑_i ‖∇ℓ_i(x) - ∇F(x)‖₂²`. -/
 noncomputable def glmSampleVariance {m n : ℕ} (δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ)
     (yv : Fin m → ℝ) (x : Fin n → ℝ) : ℝ :=
   (m : ℝ)⁻¹ * ∑ i : Fin m,
     vecNorm2 (fun k => glmSampleGradient δ A yv i x k - glmGradient δ A yv x k) ^ 2
 
-/-- Variance of the mini-batch gradient: for a mini-batch `I` of `b ≥ 1`
-independent uniform row indices,
-
-  `E_I ‖∇F_I(x) - ∇F(x)‖₂² = b⁻¹ · m⁻¹ ∑_i ‖∇ℓ_i(x) - ∇F(x)‖₂²`.
-
-The cross terms of two different positions of the mini-batch vanish by
-independence. -/
+/-- Variance of the mini-batch gradient: for a mini-batch `I` of `b ≥ 1` independent uniform row
+indices, `E_I ‖∇F_I(x) - ∇F(x)‖₂² = b⁻¹ · m⁻¹ ∑_i ‖∇ℓ_i(x) - ∇F(x)‖₂²`. -/
 theorem glmBatchGradient_variance {m n : ℕ} [NeZero m] (δ : ℝ → ℝ → ℝ)
     (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) {b : ℕ} (hb : 0 < b) (x : Fin n → ℝ) :
     finiteUniformExpectation (Fin b → Fin m)
@@ -380,11 +332,8 @@ theorem glmBatchGradient_variance {m n : ℕ} [NeZero m] (δ : ℝ → ℝ → �
   simp only [glmSampleVariance, vecNorm2_sq, vecNorm2Sq]
   rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_comm]
 
-/-- The variance bound of Assumption 5.5 for the GLM, in the form of the
-hypothesis `hdrawVar` of `casgd_paper_global_finite_horizon_uniform_sampling`
-with `batch = b`: if the per-sample variance at `x` is at most `σ2`, then
-`E_I ‖∇F_I(x) - ∇F(x)‖₂² ≤ σ2 / b`. The bound on the per-sample variance is a
-hypothesis. -/
+/-- The variance bound of Assumption 5.5 for the GLM: if the per-sample variance at `x` is at
+most `σ2` (a hypothesis), then `E_I ‖∇F_I(x) - ∇F(x)‖₂² ≤ σ2 / b`. -/
 theorem glmBatchGradient_variance_le {m n : ℕ} [NeZero m] (δ : ℝ → ℝ → ℝ)
     (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) {b : ℕ} (hb : 0 < b) (x : Fin n → ℝ)
     {σ2 : ℝ} (hσ : glmSampleVariance δ A yv x ≤ σ2) :
@@ -395,11 +344,9 @@ theorem glmBatchGradient_variance_le {m n : ℕ} [NeZero m] (δ : ℝ → ℝ �
   rw [glmBatchGradient_variance δ A yv hb x, div_eq_inv_mul]
   exact mul_le_mul_of_nonneg_left hσ (inv_nonneg.mpr (Nat.cast_nonneg b))
 
-/-- An admissible `σ_F²` from Assumptions 5.1 and 5.2: if `‖a_i‖₂ ≤ 1` for every
-row and `|δ(a_i x, y_i)| ≤ D_δ` for every row, then the per-sample variance at
-`x` is at most `D_δ²`. The variance is at most the second moment
-`m⁻¹ ∑_i ‖∇ℓ_i(x)‖₂²`, and `‖∇ℓ_i(x)‖₂ = |δ(a_i x, y_i)| ‖a_i‖₂ ≤ D_δ`. Both
-bounds are hypotheses. -/
+/-- An admissible `σ_F²` from Assumptions 5.1 and 5.2: if `‖a_i‖₂ ≤ 1` and
+`|δ(a_i x, y_i)| ≤ D_δ` for every row, then the per-sample variance at `x` is at most `D_δ²`.
+Both bounds are hypotheses. -/
 theorem glmSampleVariance_le_sq_of_bounded_residual {m n : ℕ} [NeZero m]
     (δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ) (x : Fin n → ℝ)
     {Dδ : ℝ} (hδ : ∀ i, |δ (∑ k : Fin n, A i k * x k) (yv i)| ≤ Dδ)
@@ -407,7 +354,6 @@ theorem glmSampleVariance_le_sq_of_bounded_residual {m n : ℕ} [NeZero m]
     glmSampleVariance δ A yv x ≤ Dδ ^ 2 := by
   have hm' : (m : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne m)
   have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
-  -- Variance is at most the second moment, coordinate by coordinate.
   have hcoord : ∀ k : Fin n,
       ∑ i : Fin m, (glmSampleGradient δ A yv i x k - glmGradient δ A yv x k) ^ 2 ≤
         ∑ i : Fin m, glmSampleGradient δ A yv i x k ^ 2 := by
@@ -429,7 +375,6 @@ theorem glmSampleVariance_le_sq_of_bounded_residual {m n : ℕ} [NeZero m]
         Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       ring
     nlinarith [mul_nonneg hm0 (sq_nonneg (glmGradient δ A yv x k))]
-  -- Each per-sample gradient has norm at most `Dδ`.
   have hnorm : ∀ i : Fin m, vecNorm2 (glmSampleGradient δ A yv i x) ^ 2 ≤ Dδ ^ 2 := by
     intro i
     have hD0 : 0 ≤ Dδ := (abs_nonneg _).trans (hδ i)
@@ -460,7 +405,6 @@ theorem glmSampleVariance_le_sq_of_bounded_residual {m n : ℕ} [NeZero m]
 /-! ## Existence of the exact outer iteration -/
 
 namespace OuterIteration
-
 variable {s b n P : ℕ}
 
 /-- Mini-batch SGD recursion on the blocks of `D`, from the starting iterate. -/
@@ -472,11 +416,9 @@ private noncomputable def sgdInner (D : OuterIteration s b n P) : ℕ → Fin n 
           D.Y i k * D.δ (∑ k' : Fin n, D.Y i k' * sgdInner D j k') (D.y i)
         else 0
 
-/-- Existence of the exact inner loop and iterate: for every block `Y`, labels,
-starting iterate, step size, and residual function (the fields of `D₀` other
-than `d`, `z`, `xs`), there are `d`, `z`, and `x⁽ˢ⁾` that satisfy `IsExact`.
-They are the residuals, margins, and final iterate of the mini-batch SGD
-recursion `x_{j+1} = x_j + α ∑_{i : i / b = j} δ(Y_i x_j, y_i) Y_iᵀ`. -/
+/-- Existence of the exact inner loop and iterate: for every block `Y`, labels, starting iterate,
+step size, and residual function (the fields of `D₀` other than `d`, `z`, `xs`), there are `d`,
+`z`, and `x⁽ˢ⁾` that satisfy `IsExact`. -/
 theorem exists_isExact (D₀ : OuterIteration s b n P) :
     ∃ (d z : Fin (s * b) → ℝ) (xs : Fin n → ℝ),
       ({ D₀ with d := d, z := z, xs := xs } : OuterIteration s b n P).IsExact := by
@@ -514,5 +456,4 @@ theorem exists_isExact (D₀ : OuterIteration s b n P) :
     exact D.xin_last_aux k
 
 end OuterIteration
-
 end SStep.CASGD

@@ -1,34 +1,16 @@
--- SStep/CASGD/ResidualKernel.lean
-
 import SStep.CASGD.Losses
 
 /-!
 # Error bounds for residual evaluation (Lemma A.3)
 
-Assumption 5.2 requires the residual kernel to satisfy
-`|fl(δ) - δ| ≤ C_δ u_σ D_δ` per component. Lemma A.3 supplies the coefficient
-`C_δ` for the kernels of linear and logistic regression. `Losses.lean` proves
-the first case of Lemma A.3(i), one rounded subtraction of representable
-operands. This file proves the remaining parts.
-
-* Output store (`storedResidual_error_le`). A store at unit roundoff `u`
-  follows the storage model of Section 3.2, `|stored - c| ≤ u |c|`. If
-  `|c - δ| ≤ E` and `|δ| ≤ D`, then `|stored - δ| ≤ (1 + u) E + u D`.
-* Lemma A.3(i), conversion case (`leastSquaresConvertedResidual_error_le`):
-  subtraction at `u'`, store at `u`, `|fl(δ) - δ| ≤ (u' + u + u' u) D_δ`, and
-  `C_δ = 1 + u' (1 + u) / u`.
-* Lemma A.3(ii), Eq. (23) (`logisticKernelResidual_error_le`): the kernel
-  `y (1 - 1/(1 + ê))` with a rounded addition, division, and subtraction and an
-  exponential of relative error `φ_exp` satisfies
-  `|fl(δ) - δ| ≤ E_log(u, φ_exp)`, and `C_δ = E_log(u, φ_exp) / u`, `D_δ = 1`.
-  The bound is proved under the hypothesis `u ≤ 1/3`, which every IEEE format
-  satisfies; see the docstring of the theorem.
-* Lemma A.3(iii) (`logisticStoredKernelResidual_error_le`): the result of (ii)
-  stored at `u_σ` satisfies `|fl(δ) - δ| ≤ (1 + u_σ) E_log(u, φ_exp) + u_σ`, and
-  `C_δ = 1 + (1 + u_σ) E_log(u, φ_exp) / u_σ`, `D_δ = 1`.
-
-The theorems with suffix `_le_Ddelta` state the bounds as `C_δ * u_σ * D_δ`,
-the form of Assumption 5.2 and of `OuterIteration.IsComputed.residualKernel`.
+Lemma A.3 supplies the coefficient `C_δ` of the residual-kernel bound
+`|fl(δ) - δ| ≤ C_δ u_σ D_δ` of Assumption 5.2. `Losses` proves the first case of Lemma A.3(i).
+This file proves the conversion case of (i) (`leastSquaresConvertedResidual_error_le`), part (ii)
+with Eq. (23) (`logisticKernelResidual_error_le`), and part (iii)
+(`logisticStoredKernelResidual_error_le`). Parts (ii) and (iii) are proved under the hypothesis
+`u ≤ 1/3`, which every IEEE format satisfies; see `logisticKernelResidual_error_le`. The theorems
+with suffix `_le_Ddelta` state the bounds as `C_δ * u_σ * D_δ`, the form of Assumption 5.2 and of
+`OuterIteration.IsComputed.residualKernel`.
 -/
 
 namespace SStep.CASGD
@@ -36,16 +18,12 @@ namespace SStep.CASGD
 open LeanFpAnalysis.FP
 open scoped BigOperators
 
-/-! ## Output store -/
+/-! ## Output store and linear regression (Lemma A.3(i)) -/
 
-/-- Error of a stored residual. Let `c` approximate `δ` with `|c - δ| ≤ E`, let
-`|δ| ≤ D`, and let `stored` be `c` stored at unit roundoff `u ≥ 0`, that is,
-`|stored - c| ≤ u |c|` (the storage model of Section 3.2; a hypothesis). Then
-
-  `|stored - δ| ≤ (1 + u) E + u D`.
-
-This is the last step of the proof of Lemma A.3(iii) and the second case of
-Lemma A.3(i). -/
+/-- Error of a stored residual. If `|c - δ| ≤ E`, `|δ| ≤ D`, and `stored` is `c` stored at unit
+roundoff `u ≥ 0`, that is, `|stored - c| ≤ u |c|` (the storage model of Section 3.2; a
+hypothesis), then `|stored - δ| ≤ (1 + u) E + u D`. This is the last step of the proof of
+Lemma A.3(iii) and the second case of Lemma A.3(i). -/
 theorem storedResidual_error_le (c δ stored E D u : ℝ) (hu : 0 ≤ u)
     (hc : |c - δ| ≤ E) (hδ : |δ| ≤ D) (hstore : |stored - c| ≤ u * |c|) :
     |stored - δ| ≤ (1 + u) * E + u * D := by
@@ -56,14 +34,10 @@ theorem storedResidual_error_le (c δ stored E D u : ℝ) (hu : 0 ≤ u)
     linarith
   nlinarith [mul_le_mul_of_nonneg_left h2 hu]
 
-/-! ## Linear regression with a converted result -/
-
-/-- Lemma A.3(i), conversion case. The subtraction `y - r` is rounded in a
-format `fp'` of unit roundoff `u'` whose operands are exact, and the result is
-stored at unit roundoff `u ≥ 0`, `|stored - fl'(y - r)| ≤ u |fl'(y - r)|`
-(a hypothesis). If `|δ| ≤ D_δ` for `δ = y - r`, then
-
-  `|stored - δ| ≤ (u' + u + u' u) D_δ`. -/
+/-- Lemma A.3(i), conversion case. The subtraction `y - r` is rounded in a format `fp'` of unit
+roundoff `u'` whose operands are exact, and the result is stored at unit roundoff `u ≥ 0`,
+`|stored - fl'(y - r)| ≤ u |fl'(y - r)|` (a hypothesis). If `|δ| ≤ D_δ` for `δ = y - r`, then
+`|stored - δ| ≤ (u' + u + u' u) D_δ`. -/
 theorem leastSquaresConvertedResidual_error_le (fp' : FPModel) (u y r stored Ddelta : ℝ)
     (hu : 0 ≤ u) (hres : |leastSquaresResidual y r| ≤ Ddelta)
     (hstore : |stored - leastSquaresRoundedResidual fp' y r| ≤
@@ -73,9 +47,8 @@ theorem leastSquaresConvertedResidual_error_le (fp' : FPModel) (u y r stored Dde
     (leastSquaresRoundedResidual_error_le_Ddelta fp' y r Ddelta hres) hres hstore
   linarith
 
-/-- Lemma A.3(i), conversion case, as the residual-kernel bound of
-Assumption 5.2: for `0 < u`, the bound of
-`leastSquaresConvertedResidual_error_le` equals `C_δ * u * D_δ` with
+/-- Lemma A.3(i), conversion case, as the residual-kernel bound of Assumption 5.2: for `0 < u`,
+the bound of `leastSquaresConvertedResidual_error_le` equals `C_δ * u * D_δ` with
 `C_δ = 1 + u' (1 + u) / u`. -/
 theorem leastSquaresConvertedResidual_error_le_Ddelta (fp' : FPModel)
     (u y r stored Ddelta : ℝ) (hu : 0 < u) (hres : |leastSquaresResidual y r| ≤ Ddelta)
@@ -87,32 +60,27 @@ theorem leastSquaresConvertedResidual_error_le_Ddelta (fp' : FPModel)
   field_simp
   ring
 
-/-! ## Logistic regression -/
+/-! ## Logistic regression (Lemma A.3(ii), (iii)) -/
 
-/-- The bound `E_log(u, φ_exp) = φ_exp / (4 (1 - φ_exp)) + 2u / (1 - u) + u` of
-Eq. (23). -/
+/-- The bound `E_log(u, φ_exp) = φ_exp / (4 (1 - φ_exp)) + 2u / (1 - u) + u` of Eq. (23). -/
 noncomputable def Elog (u φexp : ℝ) : ℝ :=
   φexp / (4 * (1 - φexp)) + 2 * u / (1 - u) + u
 
-/-- The logistic residual kernel of Lemma A.3(ii). Given the label `y` and a
-computed exponential `ê ≈ exp(-y ẑ)`, it returns `y * fl(1 - fl(1 / fl(1 + ê)))`
-with a rounded addition, division, and subtraction. The two multiplications by
-`y ∈ {-1, +1}` are exact and are not rounded. -/
+/-- The logistic residual kernel of Lemma A.3(ii). Given the label `y` and a computed exponential
+`ê ≈ exp(-y ẑ)`, it returns `y * fl(1 - fl(1 / fl(1 + ê)))` with a rounded addition, division,
+and subtraction. The two multiplications by `y ∈ {-1, +1}` are exact and are not rounded. -/
 noncomputable def logisticKernelResidual (fp : FPModel) (y ehat : ℝ) : ℝ :=
   y * fp.fl_sub 1 (fp.fl_div 1 (fp.fl_add 1 ehat))
 
-/-- The residual `logisticResidual y z` is the function
-`δ = y (1 - 1/(1 + exp(-z̄)))`, `z̄ = y z`, of Lemma A.3(ii). The label is the
-first argument of `logisticResidual` and the second argument of
+/-- `logisticResidual y z` is the function `δ = y (1 - 1/(1 + exp(-z̄)))`, `z̄ = y z`, of
+Lemma A.3(ii). The label is the first argument of `logisticResidual` and the second argument of
 `OuterIteration.δ`. -/
 theorem logisticResidual_eq_one_sub_inv (y z : ℝ) :
     logisticResidual y z = y * (1 - 1 / (1 + Real.exp (-(y * z)))) := by
   rw [logisticResidual, Real.sigmoid_def, one_div]
 
-/-- Effect of the exponential error. If `|e - exp(-z)| ≤ φ exp(-z)` with
-`φ < 1`, then `e > 0` and `π* = 1/(1 + e)` satisfies
-`|π* - sigmoid z| ≤ φ / (4 (1 - φ))`: `π* = sigmoid(-ln e)`,
-`|ln(e exp z)| ≤ φ / (1 - φ)`, and the sigmoid is `1/4`-Lipschitz. -/
+/-- Effect of the exponential error: if `|e - exp(-z)| ≤ φ exp(-z)` with `φ < 1`, then `e > 0` and
+`π* = 1/(1 + e)` satisfies `|π* - sigmoid z| ≤ φ / (4 (1 - φ))`. -/
 private theorem inv_one_add_sub_sigmoid_le (z e φ : ℝ) (hφ : φ < 1)
     (he : |e - Real.exp (-z)| ≤ φ * Real.exp (-z)) :
     0 < e ∧ |(1 + e)⁻¹ - Real.sigmoid z| ≤ φ / (4 * (1 - φ)) := by
@@ -150,8 +118,7 @@ private theorem inv_one_add_sub_sigmoid_le (z e φ : ℝ) (hφ : φ < 1)
         mul_le_mul_of_nonneg_left hlog (by norm_num)
     _ = φ / (4 * (1 - φ)) := by field_simp
 
-/-- Rounded reciprocal `π̂ = fl(1 / fl(1 + e))` for `e > 0` and `u < 1`:
-`π̂ = π* (1 + ϑ₆) / (1 + ϑ₅)` with `π* = 1/(1 + e) ∈ (0, 1]`, so
+/-- Rounded reciprocal `π̂ = fl(1 / fl(1 + e))` for `e > 0` and `u < 1`: with `π* = 1/(1 + e)`,
 `|π̂ - π*| ≤ 2u / (1 - u)` and `0 ≤ π̂ ≤ (1 + u) / (1 - u)`. -/
 private theorem fl_inv_one_add_bounds (fp : FPModel) (hu : fp.u < 1) (e : ℝ) (he : 0 < e) :
     |fp.fl_div 1 (fp.fl_add 1 e) - (1 + e)⁻¹| ≤ 2 * fp.u / (1 - fp.u) ∧
@@ -182,23 +149,18 @@ private theorem fl_inv_one_add_bounds (fp : FPModel) (hu : fp.u < 1) (e : ℝ) (
     exact div_le_div₀ (by linarith) (by nlinarith [abs_nonneg (ϑ₆ - ϑ₅)]) hu' (by linarith)
   · exact div_le_div₀ (by linarith) (by nlinarith) hu' (by linarith)
 
-/-- Lemma A.3(ii), Eq. (23). Let `y ∈ {-1, +1}`, `z̄ = y ẑ`, and let `ê` be a
-computed exponential with `|ê - exp(-z̄)| ≤ φ_exp exp(-z̄)` and `φ_exp < 1`
-(a hypothesis on the exponential; it implies `0 ≤ φ_exp`). If `u ≤ 1/3`, the
-kernel `logisticKernelResidual` satisfies
-
-  `|fl(δ) - δ| ≤ E_log(u, φ_exp) = φ_exp / (4 (1 - φ_exp)) + 2u / (1 - u) + u`
-
-for every `ẑ`. Lemma A.3 is stated for an IEEE format, for which `u ≤ 1/3`
-holds; the rounding model `FPModel` does not imply it, so it is a hypothesis.
-The proof of the lemma uses `π̂ ≤ (1 + u)/(1 - u) < 2` to obtain
-`|1 - π̂| ≤ 1`, and `(1 + u)/(1 - u) ≤ 2` holds if and only if `u ≤ 1/3`.
-The bound does not follow from the rounding model for all `u < 1`: with
-`u = 1/2`, `φ_exp = 0`, `y = 1`, `ê = exp(-ẑ) = 1/8`, and relative errors
-`-u`, `u`, `u` in the addition, division, and subtraction, the error is
-`47/18 > E_log(1/2, 0) = 5/2`.
-The paper restricts the computed margins to `|ẑ| ≤ z_max` because a uniform
-`φ_exp` is available only on a bounded range. -/
+/-- Lemma A.3(ii), Eq. (23). Let `y ∈ {-1, +1}`, `z̄ = y ẑ`, and let `ê` be a computed exponential
+with `|ê - exp(-z̄)| ≤ φ_exp exp(-z̄)` and `φ_exp < 1` (a hypothesis on the exponential; it
+implies `0 ≤ φ_exp`). If `u ≤ 1/3`, the kernel `logisticKernelResidual` satisfies
+`|fl(δ) - δ| ≤ E_log(u, φ_exp) = φ_exp / (4 (1 - φ_exp)) + 2u / (1 - u) + u` for every `ẑ`.
+Lemma A.3 is stated for an IEEE format, for which `u ≤ 1/3` holds; the rounding model `FPModel`
+does not imply it, so it is a hypothesis. The proof of the lemma uses
+`π̂ ≤ (1 + u)/(1 - u) < 2` to obtain `|1 - π̂| ≤ 1`, and `(1 + u)/(1 - u) ≤ 2` holds if and only
+if `u ≤ 1/3`. The bound does not follow from the rounding model for all `u < 1`: with `u = 1/2`,
+`φ_exp = 0`, `y = 1`, `ê = exp(-ẑ) = 1/8`, and relative errors `-u`, `u`, `u` in the addition,
+division, and subtraction, the error is `47/18 > E_log(1/2, 0) = 5/2`. The paper restricts the
+computed margins to `|ẑ| ≤ z_max` because a uniform `φ_exp` is available only on a bounded
+range. -/
 theorem logisticKernelResidual_error_le (fp : FPModel) (y zhat ehat φexp : ℝ)
     (hy : y = -1 ∨ y = 1) (hu : fp.u ≤ 1 / 3) (hφ : φexp < 1)
     (hexp : |ehat - Real.exp (-(y * zhat))| ≤ φexp * Real.exp (-(y * zhat))) :
@@ -223,10 +185,9 @@ theorem logisticKernelResidual_error_le (fp : FPModel) (y zhat ehat φexp : ℝ)
     abs_sub_le (Real.sigmoid (y * zhat)) (1 + ehat)⁻¹ πhat,
     abs_sub_comm (1 + ehat)⁻¹ (Real.sigmoid (y * zhat)), abs_sub_comm πhat (1 + ehat)⁻¹]
 
-/-- Lemma A.3(ii) as the residual-kernel bound of Assumption 5.2: under the
-hypotheses of `logisticKernelResidual_error_le` and `0 < u`,
-`|fl(δ) - δ| ≤ C_δ * u * D_δ` with `C_δ = E_log(u, φ_exp) / u` and `D_δ = 1`,
-for every `ẑ`. -/
+/-- Lemma A.3(ii) as the residual-kernel bound of Assumption 5.2: under the hypotheses of
+`logisticKernelResidual_error_le` and `0 < u`, `|fl(δ) - δ| ≤ C_δ * u * D_δ` with
+`C_δ = E_log(u, φ_exp) / u` and `D_δ = 1`, for every `ẑ`. -/
 theorem logisticKernelResidual_error_le_Ddelta (fp : FPModel) (y zhat ehat φexp : ℝ)
     (hy : y = -1 ∨ y = 1) (hu0 : 0 < fp.u) (hu : fp.u ≤ 1 / 3) (hφ : φexp < 1)
     (hexp : |ehat - Real.exp (-(y * zhat))| ≤ φexp * Real.exp (-(y * zhat))) :
@@ -235,11 +196,9 @@ theorem logisticKernelResidual_error_le_Ddelta (fp : FPModel) (y zhat ehat φexp
   rw [mul_one, div_mul_cancel₀ _ hu0.ne']
   exact logisticKernelResidual_error_le fp y zhat ehat φexp hy hu hφ hexp
 
-/-- Lemma A.3(iii). Under the hypotheses of `logisticKernelResidual_error_le`,
-let `stored` be the kernel result stored at unit roundoff `u_σ ≥ 0`,
-`|stored - fl(δ)| ≤ u_σ |fl(δ)|` (a hypothesis). Then
-
-  `|stored - δ| ≤ (1 + u_σ) E_log(u, φ_exp) + u_σ`. -/
+/-- Lemma A.3(iii). Under the hypotheses of `logisticKernelResidual_error_le`, let `stored` be the
+kernel result stored at unit roundoff `u_σ ≥ 0`, `|stored - fl(δ)| ≤ u_σ |fl(δ)|` (a hypothesis).
+Then `|stored - δ| ≤ (1 + u_σ) E_log(u, φ_exp) + u_σ`. -/
 theorem logisticStoredKernelResidual_error_le (fp : FPModel)
     (uσ y zhat ehat stored φexp : ℝ) (hy : y = -1 ∨ y = 1) (hu : fp.u ≤ 1 / 3)
     (huσ : 0 ≤ uσ) (hφ : φexp < 1)
@@ -252,9 +211,8 @@ theorem logisticStoredKernelResidual_error_le (fp : FPModel)
     (logisticResidual_abs_le_one_binary y hy zhat) hstore
   linarith
 
-/-- Lemma A.3(iii) as the residual-kernel bound of Assumption 5.2: under the
-hypotheses of `logisticStoredKernelResidual_error_le` and `0 < u_σ`,
-`|stored - δ| ≤ C_δ * u_σ * D_δ` with
+/-- Lemma A.3(iii) as the residual-kernel bound of Assumption 5.2: under the hypotheses of
+`logisticStoredKernelResidual_error_le` and `0 < u_σ`, `|stored - δ| ≤ C_δ * u_σ * D_δ` with
 `C_δ = 1 + (1 + u_σ) E_log(u, φ_exp) / u_σ` and `D_δ = 1`, for every `ẑ`. -/
 theorem logisticStoredKernelResidual_error_le_Ddelta (fp : FPModel)
     (uσ y zhat ehat stored φexp : ℝ) (hy : y = -1 ∨ y = 1) (hu : fp.u ≤ 1 / 3)

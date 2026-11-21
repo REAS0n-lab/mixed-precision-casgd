@@ -1,41 +1,21 @@
--- SStep/CASGD/CorrectionBound.lean
-
 import SStep.CASGD.LocalModel
 
 /-!
 # Correction error: Lemma A.1(iii) and Remark A.2
 
-The correction requirement `OuterIteration.IsComputed.correction` is stated in
-the three coefficients `ar`, `aG`, `ac` of `CorrectionCoeffs`. This module
-proves Lemma A.1(iii) once for general nonnegative coefficients and relates
-the two coefficient choices of the paper to their arithmetic models.
-
-* `OuterIteration.correction_error_abs`: `|q_c| ≤ q_c^ex + M_c |ε|` with
-  `M_c = α ψ_c (1 + θ_G) H_L` (Lemma A.1(iii)). The bounds of Lemma A.1(i) and
-  (ii) are hypotheses.
-* `OuterIteration.qcEx_norm_le`: `‖q_c^ex‖₂ ≤ B_c` (Eq. (19)), with the
-  blockwise Cauchy–Schwarz step that produces `T_c` of Eq. (7).
-* `KernelParams.ψc_paper`, `LocalBudget.Bc_paper`: for
-  `CorrectionCoeffs.paper`, `ψ_c` and `B_c` are those of Eq. (8) and Eq. (9).
-* `KernelParams.ψc_remark`, `LocalBudget.Bc_remark`: for
-  `CorrectionCoeffs.remark`, `ψ_c` and `B_c` are those of Remark A.2, and
-  `CorrectionCoeffs.remark_zero` is the reduction to Eq. (9).
-* `CorrectionCoeffs.remark_nonneg`, `CorrectionCoeffs.paper_nonneg`: the
-  coefficients are nonnegative.
-* `correction_abs_le_of_remark_model`, `correction_abs_le_of_paper_model`: the
-  arithmetic models of Remark A.2 and of the proof of Lemma A.1(iii) imply the
-  three-coefficient requirement, for one row (Eq. (18)).
-
-The condition `(s - 1) b u_c < 1` under which `γ_c` is defined is a hypothesis
-wherever `γ_c` is manipulated.
+Lemma A.1(iii) (`OuterIteration.correction_error_abs`, `OuterIteration.qcEx_norm_le`) is proved
+for general nonnegative coefficients `ar`, `aG`, `ac` of `CorrectionCoeffs`. For the coefficients
+of Eq. (9) and of Remark A.2, `ψ_c` and `B_c` take the forms displayed in the paper, and the
+arithmetic models of the proof of Lemma A.1(iii) and of Remark A.2 imply the three-coefficient
+requirement for one row (`correction_abs_le_of_paper_model`, `correction_abs_le_of_remark_model`).
+The condition `(s - 1) b u_c < 1` under which `γ_c` is defined is a hypothesis wherever `γ_c` is
+manipulated.
 -/
 
 open LeanFpAnalysis.FP
 open scoped BigOperators
 
 namespace SStep.CASGD
-
-/-! ## The factor `γ_q^{(u)}` -/
 
 private theorem gammaQ_eq (q : ℕ) (u : ℝ) (hq : (q : ℝ) * u < 1) :
     gammaQ q u = (q : ℝ) * u * (1 + gammaQ q u) := by
@@ -60,8 +40,7 @@ private theorem gammaQ_le {q' q : ℕ} {u : ℝ} (hqq : q' ≤ q) (hu : 0 ≤ u)
 
 /-! ## The coefficients of Eq. (9) and of Remark A.2 -/
 
-/-- With no converted operand (`cc = 0`) and an exact output store
-(`u_{c,out} = 0`), the coefficients of Remark A.2 are those of Eq. (9). -/
+/-- With `cc = 0` and `u_{c,out} = 0`, the coefficients of Remark A.2 are those of Eq. (9). -/
 theorem CorrectionCoeffs.remark_zero (s b : ℕ) (uc ucin : ℝ) :
     CorrectionCoeffs.remark s b uc ucin 0 0 = CorrectionCoeffs.paper s b uc := by
   simp only [remark, paper, CorrectionCoeffs.mk.injEq]
@@ -85,21 +64,16 @@ theorem CorrectionCoeffs.remark_nonneg (s b : ℕ) (uc ucin ucout : ℝ) (cc : �
   refine ⟨by simp only [remark]; linarith, by simp only [remark]; linarith, ?_⟩
   exact mul_nonneg (mul_nonneg (by linarith) (by linarith)) huc
 
-/-- The coefficients of Eq. (9) are nonnegative if `u_c ≥ 0` and
-`(s - 1) b u_c < 1`. -/
+/-- The coefficients of Eq. (9) are nonnegative if `u_c ≥ 0` and `(s - 1) b u_c < 1`. -/
 theorem CorrectionCoeffs.paper_nonneg (s b : ℕ) (uc : ℝ) (huc : 0 ≤ uc)
     (hq : (((s - 1) * b : ℕ) : ℝ) * uc < 1) :
     0 ≤ (paper s b uc).ar ∧ 0 ≤ (paper s b uc).aG ∧ 0 ≤ (paper s b uc).ac := by
   rw [← remark_zero s b uc 0]
   exact remark_nonneg s b uc 0 0 0 huc le_rfl le_rfl hq
 
-/-- **`ψ_c` of Remark A.2.** For the coefficients `CorrectionCoeffs.remark` and
-`(s - 1) b u_c < 1`,
-
-  `ψ_c = (1 + ξ)(1 + ν_in)(1 + γ_c) - 1`,
-
-where `1 + ξ = (1 + u_c)²(1 + u_{c,out})`, `1 + ν_in = (1 + u_{c,in})^{cc}`, and
-`γ_c = γ_{(s-1)b}^{(u_c)}`. -/
+/-- **`ψ_c` of Remark A.2.** For `CorrectionCoeffs.remark` and `(s - 1) b u_c < 1`,
+`ψ_c = (1 + ξ)(1 + ν_in)(1 + γ_c) - 1`, where `1 + ξ = (1 + u_c)²(1 + u_{c,out})`,
+`1 + ν_in = (1 + u_{c,in})^{cc}`, and `γ_c = γ_{(s-1)b}^{(u_c)}`. -/
 theorem KernelParams.ψc_remark (R : KernelParams) (s b : ℕ) (uc ucin ucout : ℝ) (cc : ℕ)
     (hc : R.corr = CorrectionCoeffs.remark s b uc ucin ucout cc)
     (hq : (((s - 1) * b : ℕ) : ℝ) * uc < 1) :
@@ -109,9 +83,8 @@ theorem KernelParams.ψc_remark (R : KernelParams) (s b : ℕ) (uc ucin ucout : 
   simp only [KernelParams.ψc, hc, CorrectionCoeffs.remark]
   linear_combination (-((1 + uc) ^ 2 * (1 + ucout) * (1 + ucin) ^ cc)) * h
 
-/-- **`ψ_c` of Eq. (8).** For the coefficients `CorrectionCoeffs.paper` and
-`(s - 1) b u_c < 1`, `ψ_c = (1 + u_c)²(1 + γ_c) - 1` with
-`γ_c = γ_{(s-1)b}^{(u_c)}`. -/
+/-- **`ψ_c` of Eq. (8).** For `CorrectionCoeffs.paper` and `(s - 1) b u_c < 1`,
+`ψ_c = (1 + u_c)²(1 + γ_c) - 1` with `γ_c = γ_{(s-1)b}^{(u_c)}`. -/
 theorem KernelParams.ψc_paper (R : KernelParams) (s b : ℕ) (uc : ℝ)
     (hc : R.corr = CorrectionCoeffs.paper s b uc)
     (hq : (((s - 1) * b : ℕ) : ℝ) * uc < 1) :
@@ -119,12 +92,9 @@ theorem KernelParams.ψc_paper (R : KernelParams) (s b : ℕ) (uc : ℝ)
   simpa using R.ψc_remark s b uc 0 0 0
     (hc.trans (CorrectionCoeffs.remark_zero s b uc 0).symm) hq
 
-/-- **`B_c` of Remark A.2.** For the coefficients `CorrectionCoeffs.remark`,
-
-  `B_c = [(1 + u_c)(1 + u_{c,out}) - 1](1 + θ_r) T_r
-    + α [(1 + ξ)(1 + ν_in) - 1 + ψ_c θ_G] T_G + α (1 + ξ)(1 + ν_in)(1 + γ_c) u_c T_c`,
-
-where `1 + ξ = (1 + u_c)²(1 + u_{c,out})` and `1 + ν_in = (1 + u_{c,in})^{cc}`. -/
+/-- **`B_c` of Remark A.2.** For `CorrectionCoeffs.remark`, with `ξ` and `ν_in` as in
+`KernelParams.ψc_remark`, `B_c = [(1 + u_c)(1 + u_{c,out}) - 1](1 + θ_r) T_r
++ α [(1 + ξ)(1 + ν_in) - 1 + ψ_c θ_G] T_G + α (1 + ξ)(1 + ν_in)(1 + γ_c) u_c T_c`. -/
 theorem LocalBudget.Bc_remark (B : LocalBudget) (uc ucin ucout : ℝ) (cc : ℕ)
     (hc : B.corr = CorrectionCoeffs.remark B.s B.b uc ucin ucout cc) :
     B.Bc = ((1 + uc) * (1 + ucout) - 1) * (1 + B.θr) * B.Tr
@@ -133,10 +103,8 @@ theorem LocalBudget.Bc_remark (B : LocalBudget) (uc ucin ucout : ℝ) (cc : ℕ)
           * (1 + gammaQ ((B.s - 1) * B.b) uc) * uc) * B.Tc := by
   simp only [LocalBudget.Bc, hc, CorrectionCoeffs.remark]
 
-/-- **`B_c` of Eq. (9).** For the coefficients `CorrectionCoeffs.paper`,
-
-  `B_c = u_c (1 + θ_r) T_r + α (2 u_c + u_c² + ψ_c θ_G) T_G
-    + α u_c (1 + γ_c)(1 + u_c)² T_c`. -/
+/-- **`B_c` of Eq. (9).** For `CorrectionCoeffs.paper`,
+`B_c = u_c (1 + θ_r) T_r + α (2 u_c + u_c² + ψ_c θ_G) T_G + α u_c (1 + γ_c)(1 + u_c)² T_c`. -/
 theorem LocalBudget.Bc_paper (B : LocalBudget) (uc : ℝ)
     (hc : B.corr = CorrectionCoeffs.paper B.s B.b uc) :
     B.Bc = uc * (1 + B.θr) * B.Tr + B.α * (2 * uc + uc ^ 2 + B.ψc * B.θG) * B.TG
@@ -155,31 +123,15 @@ private theorem abs_one_add_mul_sub_one_le {a c u v : ℝ} (ha : |a| ≤ u) (hc 
   rw [h]
   linarith [abs_add_three a c (a * c)]
 
-/-- **Arithmetic model of Remark A.2 implies the correction requirement** (one
-row of inner step `j`).
-
-Here `p = (Ĝ_L d̂)_i` and `S = (|Ĝ_L| |d̂|)_i`, so `|p| ≤ S`. The model
-assumed, all of it hypotheses, is
-
-  `ẑ = ((r̂ + α (p' + ζ)(1 + ϑ₁))(1 + ϑ₂))(1 + ϑ₃)`,
-
-where
-
-* `p'` is the product formed from the converted operands,
-  `|p' - p| ≤ ν_in S` with `ν_in = (1 + u_{c,in})^{cc} - 1`;
-* `ζ` is the accumulation error of the GEMV of length `j b` on the converted
-  operands, `|ζ| ≤ γ_{jb}^{(u_c)} (1 + ν_in) S`;
-* `ϑ₁` is the rounding of the scaling by `α` and `ϑ₂` that of the addition of
-  `r̂`, `|ϑ₁|, |ϑ₂| ≤ u_c`;
-* `ϑ₃` is the rounding of the output store, `|ϑ₃| ≤ u_{c,out}`.
-
-The margin `r̂` passes through the addition rounding and the output store
-only. Under `0 ≤ α`, `0 ≤ u_c`, `0 ≤ u_{c,in}`, `j ≤ s - 1`, and
-`(s - 1) b u_c < 1`, the correction error satisfies
-
-  `|ẑ - r̂ - α p| ≤ ar |r̂| + α (aG + ac · j b) S`
-
-with the coefficients `CorrectionCoeffs.remark`. -/
+/-- **Arithmetic model of Remark A.2 implies the correction requirement** (one row of inner step
+`j`). With `p = (Ĝ_L d̂)_i` and `S = (|Ĝ_L| |d̂|)_i`, so `|p| ≤ S`, the model, all of it
+hypotheses, is `ẑ = ((r̂ + α (p' + ζ)(1 + ϑ₁))(1 + ϑ₂))(1 + ϑ₃)`: `p'` is the product formed from
+the converted operands, `|p' - p| ≤ ν_in S` with `ν_in = (1 + u_{c,in})^{cc} - 1`; `ζ` is the
+accumulation error of the GEMV of length `j b`, `|ζ| ≤ γ_{jb}^{(u_c)} (1 + ν_in) S`; `ϑ₁` and `ϑ₂`
+are the roundings of the scaling by `α` and of the addition of `r̂`, `|ϑ₁|, |ϑ₂| ≤ u_c`; `ϑ₃` is
+the rounding of the output store, `|ϑ₃| ≤ u_{c,out}`. Under `0 ≤ α`, `0 ≤ u_c`, `0 ≤ u_{c,in}`,
+`j ≤ s - 1`, and `(s - 1) b u_c < 1`, `|ẑ - r̂ - α p| ≤ ar |r̂| + α (aG + ac · j b) S` with the
+coefficients `CorrectionCoeffs.remark`. -/
 theorem correction_abs_le_of_remark_model (s b j : ℕ) (uc ucin ucout : ℝ) (cc : ℕ)
     (α rhat zhat p p' ζ S ϑ₁ ϑ₂ ϑ₃ : ℝ)
     (hα : 0 ≤ α) (huc : 0 ≤ uc) (hucin : 0 ≤ ucin)
@@ -228,18 +180,13 @@ theorem correction_abs_le_of_remark_model (s b j : ℕ) (uc ucin ucout : ℝ) (c
   simp only [CorrectionCoeffs.remark]
   linarith
 
-/-- **Arithmetic model of the proof of Lemma A.1(iii) implies the correction
-requirement** (one row of inner step `j`, Eq. (18)).
-
-Here `p = (Ĝ_L d̂)_i` and `S = (|Ĝ_L| |d̂|)_i`, so `|p| ≤ S`. The model
-assumed, all of it hypotheses, is `ẑ = (r̂ + α (p + ζ)(1 + ϑ₁))(1 + ϑ₂)` with
-`|ζ| ≤ γ_{jb}^{(u_c)} S` and `|ϑ₁|, |ϑ₂| ≤ u_c`. Under `0 ≤ α`, `0 ≤ u_c`,
-`j ≤ s - 1`, and `(s - 1) b u_c < 1`,
-
-  `|ẑ - r̂ - α p| ≤ ar |r̂| + α (aG + ac · j b) S`
-
-with the coefficients `CorrectionCoeffs.paper`. The right-hand side dominates
-that of Eq. (18) because `γ_{jb}^{(u_c)} ≤ j b u_c (1 + γ_c)`. -/
+/-- **Arithmetic model of the proof of Lemma A.1(iii) implies the correction requirement** (one
+row of inner step `j`, Eq. (18)). With `p` and `S` as in `correction_abs_le_of_remark_model`, the
+model, all of it hypotheses, is `ẑ = (r̂ + α (p + ζ)(1 + ϑ₁))(1 + ϑ₂)` with
+`|ζ| ≤ γ_{jb}^{(u_c)} S` and `|ϑ₁|, |ϑ₂| ≤ u_c`. Under `0 ≤ α`, `0 ≤ u_c`, `j ≤ s - 1`, and
+`(s - 1) b u_c < 1`, `|ẑ - r̂ - α p| ≤ ar |r̂| + α (aG + ac · j b) S` with the coefficients
+`CorrectionCoeffs.paper`. The right-hand side dominates that of Eq. (18) because
+`γ_{jb}^{(u_c)} ≤ j b u_c (1 + γ_c)`. -/
 theorem correction_abs_le_of_paper_model (s b j : ℕ) (uc α rhat zhat p ζ S ϑ₁ ϑ₂ : ℝ)
     (hα : 0 ≤ α) (huc : 0 ≤ uc)
     (hj : j ≤ s - 1) (hq : (((s - 1) * b : ℕ) : ℝ) * uc < 1)
@@ -257,7 +204,6 @@ theorem correction_abs_le_of_paper_model (s b j : ℕ) (uc α rhat zhat p ζ S �
 /-! ## Lemma A.1(iii) -/
 
 namespace OuterIteration
-
 variable {s b n P : ℕ} (D : OuterIteration s b n P)
 
 private theorem abs_Ghat_L_sub_le (R : KernelParams)
@@ -268,15 +214,11 @@ private theorem abs_Ghat_L_sub_le (R : KernelParams)
   · exact hii i j
   · simp
 
-/-- **Lemma A.1(iii), componentwise bound.** Let the coefficients be
-nonnegative and `α ≥ 0`, and let the bounds of Lemma A.1(i),
-`|r̂ - r| ≤ θ_r |Y| |x|` (Eq. (16)), and of Lemma A.1(ii),
-`|Ĝ - G| ≤ θ_G |Y| |Y|ᵀ` (Eq. (17)), hold; both are hypotheses. Then the
-correction error `q_c = ẑ - r̂ - α Ĝ_L d̂` satisfies
-
-  `|q_c| ≤ q_c^ex + M_c |ε|`,   `M_c = α ψ_c (1 + θ_G) H_L`,
-
-with `q_c^ex` of `OuterIteration.qcEx`, which does not depend on `ε`. -/
+/-- **Lemma A.1(iii), componentwise bound.** For nonnegative coefficients and `α ≥ 0`, let the
+bounds `|r̂ - r| ≤ θ_r |Y| |x|` of Lemma A.1(i) (Eq. (16)) and `|Ĝ - G| ≤ θ_G |Y| |Y|ᵀ` of
+Lemma A.1(ii) (Eq. (17)) hold; both are hypotheses. Then `q_c = ẑ - r̂ - α Ĝ_L d̂` satisfies
+`|q_c| ≤ q_c^ex + M_c |ε|` with `M_c = α ψ_c (1 + θ_G) H_L` and `q_c^ex` of
+`OuterIteration.qcEx`. -/
 theorem correction_error_abs (R : KernelParams) (zmax : ℝ) (hR : R.Nonneg)
     (hα : 0 ≤ D.α) (hcomp : D.IsComputed R zmax)
     (hi : ∀ i, |D.rhat i - D.r i| ≤ R.θr * ∑ k : Fin n, |D.Y i k| * |D.x k|)
@@ -367,14 +309,8 @@ private theorem rowScaled_norm_le_Tc :
   rw [mul_pow, hg]
   exact mul_le_mul_of_nonneg_left hcs (sq_nonneg _)
 
-/-- **Lemma A.1(iii), norm of the `ε`-free part** (Eq. (19)). For nonnegative
-coefficients and `α ≥ 0`,
-
-  `‖q_c^ex‖₂ ≤ ar (1 + θ_r) T_r + α (aG + ψ_c θ_G) T_G + α ac T_c = B_c`.
-
-The term in `ac` is bounded blockwise by the Cauchy–Schwarz inequality,
-`‖|G_{j,<j}| |d_{<j}|‖₂ ≤ ‖G_{j,<j}‖_F ‖d_{<j}‖₂`, which gives `T_c` of
-Eq. (7); the other terms use `|G_L| ≤ H_L`. -/
+/-- **Lemma A.1(iii), norm of the `ε`-free part** (Eq. (19)). For nonnegative coefficients and
+`α ≥ 0`, `‖q_c^ex‖₂ ≤ ar (1 + θ_r) T_r + α (aG + ψ_c θ_G) T_G + α ac T_c = B_c`. -/
 theorem qcEx_norm_le (R : KernelParams) (Ks nH nY βY : ℝ) (hR : R.Nonneg)
     (hα : 0 ≤ D.α) :
     vecNorm2 (D.qcEx R) ≤ (D.budget R Ks nH nY βY).Bc := by
@@ -418,5 +354,4 @@ theorem qcEx_norm_le (R : KernelParams) (Ks nH nY βY : ℝ) (hR : R.Nonneg)
   linarith
 
 end OuterIteration
-
 end SStep.CASGD

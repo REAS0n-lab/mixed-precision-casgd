@@ -1,5 +1,3 @@
--- SStep/CASGD/Preliminaries.lean
-
 import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Tactic.Linarith
 import LeanFpAnalysis.FP.Analysis.Rounding
@@ -8,15 +6,9 @@ import LeanFpAnalysis.FP.Analysis.MatrixAlgebra
 /-!
 # Preliminaries of the local error analysis
 
-* Elementary 2-norm bounds, the product of two stored scalars, and
-  `‖Y‖₂ ≤ √(sb)` under Assumption 5.1.
-* `strictBlockLower`: the strict block lower triangular part of a matrix with
-  respect to blocks of size `b` (Section 5.3). Entry `(i, j)` is kept when
-  `j / b < i / b`.
-* `matPow_strictBlockLower_eq_zero`: its `s`-th power vanishes on
-  `Fin (s * b)`, so the inverse in the definition of `K_s` (Eq. (6)) is a
-  finite Neumann sum.
-* `master_decomposition_rect`: the 2-norm of the error decomposition Eq. (22).
+Elementary 2-norm bounds, the strict block lower triangular part `strictBlockLower` of
+Section 5.3 with its nilpotency (`matPow_strictBlockLower_eq_zero`), and the 2-norm of the error
+decomposition Eq. (22) (`master_decomposition_rect`).
 -/
 
 open LeanFpAnalysis.FP
@@ -26,17 +18,15 @@ namespace SStep.CASGD
 
 /-! ## Vector bounds -/
 
-/-- Triangle inequality in the 2-norm for a sum of three vectors, with the
-summands as explicit arguments. -/
+/-- Triangle inequality in the 2-norm for a sum of three vectors. -/
 theorem vecNorm2_add3_le {m : ℕ} (a b c : Fin m → ℝ) :
     vecNorm2 (fun i => a i + b i + c i) ≤
       vecNorm2 a + vecNorm2 b + vecNorm2 c := by
   refine le_trans (vecNorm2_add_le (fun i => a i + b i) c) ?_
   exact add_le_add (vecNorm2_add_le a b) le_rfl
 
-/-- A componentwise bound `|e_i| ≤ c S_i` with `c ≥ 0` gives
-`‖e‖₂ ≤ c ‖S‖₂`. It carries a componentwise AllReduce bound of the form of
-Eq. (5) to the 2-norm. -/
+/-- A componentwise bound `|e_i| ≤ c S_i` with `c ≥ 0` gives `‖e‖₂ ≤ c ‖S‖₂`. It carries a
+componentwise bound of the form of Eq. (5) to the 2-norm. -/
 theorem scaled_error_vecNorm2 {m : ℕ} (c : ℝ) (hc : 0 ≤ c)
     (e S : Fin m → ℝ) (he : ∀ i, |e i| ≤ c * S i) :
     vecNorm2 e ≤ c * vecNorm2 S := by
@@ -46,9 +36,9 @@ theorem scaled_error_vecNorm2 {m : ℕ} (c : ℝ) (hc : 0 ≤ c)
     _ = |c| * vecNorm2 S := vecNorm2_smul c S
     _ = c * vecNorm2 S := by rw [abs_of_nonneg hc]
 
-/-- **Product of two stored scalars.** If `|a' - a| ≤ u |a|` and
-`|b' - b| ≤ u |b|`, then `|a'b' - ab| ≤ u(2 + u) |a| |b|`, where
-`u(2 + u) = (1 + u)² - 1`. -/
+/-- **Product of two stored scalars.** `|a' - a| ≤ u |a|` and `|b' - b| ≤ u |b|` give
+`|a'b' - ab| ≤ u(2 + u) |a| |b|`. With `u = u_A`, `u(2 + u)` is the factor `(1 + u_A)² - 1` in the
+proof of Lemma A.1(ii). -/
 theorem mul_storage_error (u a b a' b' : ℝ) (hu : 0 ≤ u)
     (ha : |a' - a| ≤ u * |a|) (hb : |b' - b| ≤ u * |b|) :
     |a' * b' - a * b| ≤ u * (2 + u) * (|a| * |b|) := by
@@ -71,11 +61,8 @@ theorem mul_storage_error (u a b a' b' : ℝ) (hu : 0 ≤ u)
           add_le_add (add_le_add h1 h2) h3
     _ = u * (2 + u) * (|a| * |b|) := by ring
 
-/-- **Row normalization bounds `‖Y‖₂`** (Assumption 5.1).
-
-If every row of `Y ∈ ℝ^{m×n}` has 2-norm at most `1`, then
-`‖Y x‖₂ ≤ √m ‖x‖₂` for all `x`. The proof goes through `‖Y‖_F ≤ √m`. For a
-sampled block, `m = sb`. -/
+/-- **Row normalization bounds `‖Y‖₂`** (Assumption 5.1): if every row of `Y ∈ ℝ^{m×n}` has 2-norm
+at most `1`, then `‖Y x‖₂ ≤ √m ‖x‖₂` for all `x`. For a sampled block, `m = sb`. -/
 theorem rectOpNorm2Le_sqrt_card_of_row_norm_le {m n : ℕ} (Y : Fin m → Fin n → ℝ)
     (hrow : ∀ i, vecNorm2 (Y i) ≤ 1) :
     rectOpNorm2Le Y (Real.sqrt m) := by
@@ -94,19 +81,17 @@ theorem rectOpNorm2Le_sqrt_card_of_row_norm_le {m n : ℕ} (Y : Fin m → Fin n 
     frobNormRect Y = Real.sqrt (frobNormSqRect Y) := rfl
     _ ≤ Real.sqrt (m : ℝ) := Real.sqrt_le_sqrt hsq
 
-/-! ## Strict block lower triangular part -/
+/-! ## Strict block lower triangular part and its nilpotency -/
 
-/-- Strict block lower triangular part of a square matrix for blocks of size
-`b`: entry `(i, j)` is kept if `j / b < i / b` and is zero otherwise. For
-`M = YYᵀ` this is `G_L` of Section 5.3, and for `M = |Y| |Y|ᵀ` it is `H_L`. -/
+/-- Strict block lower triangular part of a square matrix for blocks of size `b`: entry `(i, j)`
+is kept if `j / b < i / b` and is zero otherwise. For `M = YYᵀ` this is `G_L` of Section 5.3, and
+for `M = |Y| |Y|ᵀ` it is `H_L`. -/
 def strictBlockLower (b : ℕ) {N : ℕ} (M : Fin N → Fin N → ℝ) :
     Fin N → Fin N → ℝ :=
   fun i j => if (j : ℕ) / b < (i : ℕ) / b then M i j else 0
 
-/-- An entrywise majorant passes to the strict block lower triangular part: if
-`|M_ij| ≤ B_ij`, then `|(M_L)_ij| ≤ (B_L)_ij`. With `M = YYᵀ` and
-`B = |Y| |Y|ᵀ` this is the step from `|YYᵀ| ≤ |Y| |Y|ᵀ` to `|G_L| ≤ H_L`
-(Appendix A.1). -/
+/-- If `|M_ij| ≤ B_ij`, then `|(M_L)_ij| ≤ (B_L)_ij`. With `M = YYᵀ` and `B = |Y| |Y|ᵀ` this is
+`|G_L| ≤ H_L` (Appendix A.1). -/
 theorem strictBlockLower_abs_le_mask (b : ℕ) {N : ℕ}
     (M B : Fin N → Fin N → ℝ) (i j : Fin N) (hMB : |M i j| ≤ B i j) :
     |strictBlockLower b M i j| ≤ strictBlockLower b B i j := by
@@ -114,14 +99,8 @@ theorem strictBlockLower_abs_le_mask (b : ℕ) {N : ℕ}
   · simpa [strictBlockLower, h] using hMB
   · simp [strictBlockLower, h]
 
-/-- **Entrywise majorant and the 2-norm of a matrix-vector product.**
-
-If `|E_ij| ≤ B_ij` for all `i, j`, then
-
-  `‖E d‖₂ ≤ ‖B |d|‖₂`.
-
-This is the argument behind `‖|G_L| |d|‖₂ ≤ ‖H_L |d|‖₂ = T_G` and
-`‖Yᵀ d‖₂ ≤ ‖|Y|ᵀ |d|‖₂ = T_g` in Appendix A.1. -/
+/-- If `|E_ij| ≤ B_ij` for all `i, j`, then `‖E d‖₂ ≤ ‖B |d|‖₂`. This gives
+`‖|G_L| |d|‖₂ ≤ ‖H_L |d|‖₂ = T_G` and `‖Yᵀ d‖₂ ≤ ‖|Y|ᵀ |d|‖₂ = T_g` in Appendix A.1. -/
 theorem applyVec_vecNorm2_le_of_entry_le {m p : ℕ}
     (E B : Fin m → Fin p → ℝ) (d : Fin p → ℝ)
     (hE : ∀ i j, |E i j| ≤ B i j) :
@@ -138,11 +117,7 @@ theorem applyVec_vecNorm2_le_of_entry_le {m p : ℕ}
           apply Finset.sum_le_sum; intro j _
           exact mul_le_mul_of_nonneg_right (hE i j) (abs_nonneg _)
 
-/-! ## Nilpotency -/
-
-/-- `M` has block gap `g` if every nonzero entry `(i, j)` satisfies
-`j / b + g ≤ i / b`, that is, the block of `i` lies at least `g` blocks below
-the block of `j`. -/
+/-- `M` has block gap `g` if every nonzero entry `(i, j)` satisfies `j / b + g ≤ i / b`. -/
 def BlockGap (b g : ℕ) {N : ℕ} (M : Fin N → Fin N → ℝ) : Prop :=
   ∀ i j : Fin N, M i j ≠ 0 → (j : ℕ) / b + g ≤ (i : ℕ) / b
 
@@ -180,8 +155,7 @@ theorem matMul_blockGap {N : ℕ} (b g1 g2 : ℕ) (A B : Fin N → Fin N → ℝ
       have h2 := hB k j hBk
       omega
 
-/-- The `k`-th power of a matrix with block gap `1` has block gap `k`. The
-power `matPow` of the `LeanFpAnalysis` library satisfies `M^(k+1) = M * M^k`. -/
+/-- The `k`-th power of a matrix with block gap `1` has block gap `k`. -/
 theorem matPow_blockGap {N : ℕ} (b : ℕ) (M : Fin N → Fin N → ℝ)
     (hM : BlockGap b 1 M) : ∀ k, BlockGap b k (matPow N M k) := by
   intro k
@@ -192,13 +166,9 @@ theorem matPow_blockGap {N : ℕ} (b : ℕ) (M : Fin N → Fin N → ℝ)
       have hstep := matMul_blockGap b 1 k M (matPow N M k) hM ih
       rwa [Nat.add_comm] at hstep
 
-/-- **Nilpotency of the strict block lower triangular part.** Over
-`Fin (s * b)`,
-
-  `(strictBlockLower b M)^s = 0`.
-
-For `M = L_σ α |G|` this is `N^s = 0` in the proof of Theorem 5.6 (after
-Eq. (20)), which makes `(I - N)⁻¹` in Eq. (6) a finite sum. -/
+/-- **Nilpotency of the strict block lower triangular part**: `(strictBlockLower b M)^s = 0` over
+`Fin (s * b)`. For `M = L_σ α |G|` this is `N^s = 0` in the proof of Theorem 5.6 (after Eq. (20)),
+which makes `(I - N)⁻¹` in Eq. (6) a finite sum. -/
 theorem matPow_strictBlockLower_eq_zero (s b : ℕ)
     (M : Fin (s * b) → Fin (s * b) → ℝ) :
     matPow (s * b) (strictBlockLower b M) s = fun _ _ => (0 : ℝ) := by
@@ -219,14 +189,9 @@ theorem matPow_strictBlockLower_eq_zero (s b : ℕ)
 
 /-! ## Error decomposition -/
 
-/-- **2-norm of the error decomposition** (Eq. (22)).
-
-If `errVec = α a + α b + c` componentwise with `α ≥ 0`, then
-
-  `‖errVec‖₂ ≤ α ‖a‖₂ + α ‖b‖₂ + ‖c‖₂`.
-
-In Eq. (22), `errVec = x̂⁽ˢ⁾ - x⁽ˢ⁾`, `a = Yᵀ ε`, `b = e_outer`, and
-`c = e_AXPY`. The identity is the hypothesis `hid`. -/
+/-- **2-norm of the error decomposition** (Eq. (22)): if `errVec = α a + α b + c` componentwise
+(hypothesis `hid`) with `α ≥ 0`, then `‖errVec‖₂ ≤ α ‖a‖₂ + α ‖b‖₂ + ‖c‖₂`. In Eq. (22),
+`errVec = x̂⁽ˢ⁾ - x⁽ˢ⁾`, `a = Yᵀ ε`, `b = e_outer`, and `c = e_AXPY`. -/
 theorem master_decomposition_bound {N : ℕ} (α : ℝ) (hα : 0 ≤ α)
     (a b c errVec : Fin N → ℝ)
     (hid : ∀ i, errVec i = α * a i + α * b i + c i) :
@@ -237,15 +202,9 @@ theorem master_decomposition_bound {N : ℕ} (α : ℝ) (hα : 0 ≤ α)
     (vecNorm2_add3_le (fun i => α * a i) (fun i => α * b i) c) (le_of_eq ?_)
   simp only [vecNorm2_smul, abs_of_nonneg hα]
 
-/-- **Error decomposition with the action of `Yᵀ` bounded** (Eq. (22)).
-
-If `β` bounds the operator 2-norm of `Yᵀ` (`Yt`), then
-
-  `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ α β ‖ε‖₂ + α ‖e_outer‖₂ + ‖e_AXPY‖₂`.
-
-This is the first inequality after Eq. (22) in the proof of Theorem 5.6, with
-`β` in place of `‖Y‖₂`. Under Assumption 5.1, `β = √(sb)` is admissible
-(`OuterIteration.rectOpNorm2_abs_Y_le_sqrt` in `Norms`). -/
+/-- **Error decomposition with the action of `Yᵀ` bounded**: if `β` bounds the operator 2-norm of
+`Yᵀ` (`Yt`), then `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ α β ‖ε‖₂ + α ‖e_outer‖₂ + ‖e_AXPY‖₂`. This is the first
+inequality after Eq. (22) in the proof of Theorem 5.6, with `β` in place of `‖Y‖₂`. -/
 theorem master_decomposition_rect {n p : ℕ} (α β : ℝ) (hα : 0 ≤ α)
     (Yt : Fin n → Fin p → ℝ) (eps : Fin p → ℝ)
     (e_outer e_AXPY errVec : Fin n → ℝ)

@@ -1,5 +1,3 @@
--- SStep/CASGD/GLMConvergence.lean
-
 import SStep.CASGD.GLMSmoothness
 import SStep.CASGD.MiniBatch
 import SStep.CASGD.MixedPrecisionTheorem
@@ -7,28 +5,16 @@ import SStep.CASGD.MixedPrecisionTheorem
 /-!
 # Theorem 5.8 for the GLM objective
 
-`casgd_glm_finite_horizon_of_block_error` is Theorem 5.8 for
-`F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` with mini-batches of `b` independent uniform row
-indices. Compared with `casgd_paper_global_finite_horizon_uniform_sampling`,
-the following hypotheses are derived instead of assumed:
-
-* first-order smoothness with `L_F = L_σ`, from Assumptions 5.1 and 5.2
-  (`glm_firstOrderSmooth_of_row_norm_le`);
-* the first-order form of strong convexity, from its standard definition on
-  `X_R` (`firstOrderStronglyConvexOn_of_strongly_convex`);
-* unbiasedness and the variance bound `σ_F² / b` of the mini-batch gradient,
-  from a bound `σ_F²` on the per-sample gradient variance
-  (`glmBatchGradient_unbiased`, `glmBatchGradient_variance_le`);
-* the identification of the exact CA-SGD block with `s` mini-batch SGD steps
-  (`stochasticBlockState_glmBatchGradient_eq_xs`).
-
-The per-block perturbation is the difference between the computed iterate
-`x̂⁽ˢ⁾` and the exact iterate `x⁽ˢ⁾` of an `OuterIteration` on the sampled
-rows. In `casgd_glm_finite_horizon_of_block_error` its bound by `ρ` is a
-hypothesis. `casgd_glm_finite_horizon_mixed_precision` obtains it from
-Theorem 5.6 (`OuterIteration.mixed_precision_local_error_paper`): the
-hypothesis becomes that every block satisfies the requirements of
-`OuterIteration.IsComputed` with `τ < 1` and `ρ_block ≤ ρ`.
+`casgd_glm_finite_horizon_of_block_error` is Theorem 5.8 for `F(x) = m⁻¹ ∑_i ℓ(a_i x, y_i)` with
+mini-batches of `b` independent uniform row indices. First-order smoothness with constant `L_σ`
+(from Assumptions 5.1 and 5.2), the first-order form of strong convexity, the unbiasedness and
+the variance bound `σ_F² / b` of the mini-batch gradient (from a bound `σ_F²` on the per-sample
+gradient variance), and the identification of the exact CA-SGD block with `s` mini-batch SGD
+steps are derived in `GLMSmoothness` and `MiniBatch`. The per-block perturbation is the
+difference between the computed iterate `x̂⁽ˢ⁾` and the exact iterate `x⁽ˢ⁾` of an
+`OuterIteration` on the sampled rows; its bound by `ρ` is a hypothesis.
+`casgd_glm_finite_horizon_mixed_precision` obtains that bound from Theorem 5.6: the hypothesis
+becomes that every block satisfies `OuterIteration.IsComputed` with `τ < 1` and `ρ_block ≤ ρ`.
 -/
 
 open LeanFpAnalysis.FP
@@ -36,10 +22,9 @@ open scoped BigOperators
 
 namespace SStep.CASGD
 
-/-- The outer iteration `D` is block `h` of the sample path `ω`: its step size
-is `α = η / b`, its residual is `δ`, and row `i` of its block is the row of `A`
-(with its label) selected by entry `i % b` of the mini-batch drawn for inner
-step `i / b` of block `h`, i.e. draw number `h s + i / b` of `ω`. -/
+/-- `D` is block `h` of the sample path `ω`: its step size is `α = η / b`, its residual is `δ`,
+and row `i` of its block is the row of `A` (with its label) selected by entry `i % b` of the
+mini-batch drawn for inner step `i / b` of block `h`, i.e. draw number `h s + i / b` of `ω`. -/
 structure OuterIteration.IsSampledBlock {m n s b P T : ℕ} [NeZero m]
     (D : OuterIteration s b n P) (δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ)
     (yv : Fin m → ℝ) (η : ℝ) (hb : 0 < b)
@@ -51,35 +36,24 @@ structure OuterIteration.IsSampledBlock {m n s b P T : ℕ} [NeZero m]
   labels : ∀ i : Fin (s * b),
     D.y i = yv (samplePathDraw ω (h * s + (i : ℕ) / b) ⟨(i : ℕ) % b, Nat.mod_lt _ hb⟩)
 
-/-- **SGD convergence for the GLM objective** (Theorem 5.8, Eq. (15)), with
-the per-block error of the computed iteration bounded by `ρ`.
-
-Setting: `A` has `m` rows and `n` features, `F = glmObjective ℓ A yv`, each
-draw of the sample path is a mini-batch of `b` independent uniform row indices,
-and `X_R = {x | ‖x‖₂ ≤ Rad}`.
-
-Hypotheses.
-
-* Assumption 5.1: `hrow`.
-* Assumption 5.2: `hℓ` (`δ = -∂ℓ/∂r`) and `hδ` (`δ` is `L_σ`-Lipschitz in the
-  margin).
-* Assumption 5.5: `hsc` (`F` is `μ_F`-strongly convex on `X_R`), `hmin` and
-  `hxstar` (`x⋆` minimizes `F` over `ℝⁿ` and lies in the interior of `X_R`),
-  `hvar` (the per-sample gradient variance is at most `σ_F²` on `X_R`), and
-  `η ≤ 1/L_σ`. The paper requires `η ≤ 1/L_F`; Appendix A.4 shows
-  `L_F ≤ L_σ`, and the theorem is stated with the smoothness constant `L_σ`.
+/-- **SGD convergence for the GLM objective** (Theorem 5.8, Eq. (15)), with the per-block error of
+the computed iteration bounded by `ρ`. Here `F = glmObjective ℓ A yv`, each draw of the sample
+path is a mini-batch of `b` independent uniform row indices, and `X_R = {x | ‖x‖₂ ≤ Rad}`.
+* Assumption 5.1: `hrow`. Assumption 5.2: `hℓ` (`δ = -∂ℓ/∂r`) and `hδ` (`δ` is `L_σ`-Lipschitz
+  in the margin at every label of the data).
+* Assumption 5.5: `hsc` (`F` is `μ_F`-strongly convex on `X_R`), `hmin` and `hxstar` (`x⋆`
+  minimizes `F` over `ℝⁿ` and lies in the interior of `X_R`), `hvar` (the per-sample gradient
+  variance is at most `σ_F²` on `X_R`), and `η ≤ 1/L_σ`. The paper requires `η ≤ 1/L_F`;
+  Appendix A.4 shows `L_F ≤ L_σ`, and the theorem is stated with the smoothness constant `L_σ`.
 * Assumption 5.4 for the exact inner iterates: `hXR`.
-* `hadapt`: for `h < M`, the iterate `x̂_h` depends only on the draws of
-  blocks `0` to `h - 1`.
-* `hblock`: for every block there is an outer iteration on the sampled rows
-  that starts at `x̂_h`, whose exact quantities satisfy `IsExact`, whose
-  computed iterate is `x̂_{h+1}`, and whose error satisfies
-  `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ`.
+* `hadapt`: for `h < M`, the iterate `x̂_h` depends only on the draws of blocks `0` to `h - 1`.
+* `hblock`: for every block there is an outer iteration on the sampled rows that starts at
+  `x̂_h`, whose exact quantities satisfy `IsExact`, whose computed iterate is `x̂_{h+1}`, and
+  whose error satisfies `‖x̂⁽ˢ⁾ - x⁽ˢ⁾‖₂ ≤ ρ`.
 
-Conclusion: the expected-distance bound Eq. (15) and the final-loss bounds of
-Theorem 5.8, with `L_σ` in place of `L_F`. The expectation is the uniform
-average over sample paths; bounds assumed almost surely in the paper are
-required for every sample path. -/
+Conclusion: the expected-distance bound Eq. (15) and the final-loss bounds of Theorem 5.8, with
+`L_σ` in place of `L_F`. The expectation is the uniform average over sample paths; bounds assumed
+almost surely in the paper are required for every sample path. -/
 theorem casgd_glm_finite_horizon_of_block_error
     {m n s b P T : ℕ} [NeZero m] (M : ℕ) (hb : 0 < b) (hn : 0 < n)
     (ℓ δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ)
@@ -117,7 +91,6 @@ theorem casgd_glm_finite_horizon_of_block_error
     expectedLossGap (samplePathExpectation T (Fin b → Fin m)) (glmObjective ℓ A yv)
           xhat xstar M ≤
         (Lσ / 2) * paperGlobalDistanceBound x0 xstar μ η σ2 χ ρ b s M) := by
-  -- The exact block map applied to `x̂_h`, and the perturbation `e_h`.
   let Φ : ℕ → SamplePath T (Fin b → Fin m) → Fin n → ℝ := fun h =>
     stochasticBlockState
       (fun t => sgdSampleStep η (glmBatchGradient δ A yv b) (h * s + t)) s (xhat h)
@@ -164,26 +137,17 @@ theorem casgd_glm_finite_horizon_of_block_error
     funext i
     simp only [e, h1, h2]
 
-/-- **SGD convergence of mixed-precision CA-SGD for the GLM objective**
-(Theorem 5.8 with `ρ` supplied by Theorem 5.6).
-
-The hypotheses on the objective, the sampling, and the exact iterates are those
-of `casgd_glm_finite_horizon_of_block_error`, with `L_σ = R.Lσ`. The hypothesis
-on the computed iteration is `hblock`: for every block `h < M` and every sample
-path there is an outer iteration `D` on the sampled rows that starts at `x̂_h`
-and ends at `x̂_{h+1}`, such that
-
-* the exact quantities of `D` satisfy `IsExact`;
-* the computed quantities satisfy the requirements `IsComputed R zmax` of
-  Theorem 5.6, and every computed corrected margin satisfies `|ẑ_i| ≤ z_max`;
-* `τ < 1` and `ρ_block ≤ ρ` for the budget of Theorem 5.6 with the constants
-  of the paper (`D.paperBudget R`).
-
-This is the statement of the paragraph "Scope" after Theorem 5.8: `ρ` is a
-uniform bound on the local radius `ρ_block` of every block, which requires
-`τ < 1` and `|ẑ_j| ≤ z_max` on every block. These conditions, Assumption 5.4,
-and `hadapt` are hypotheses; the theorem does not establish them for a given
-data set or recipe. -/
+/-- **SGD convergence of mixed-precision CA-SGD for the GLM objective** (Theorem 5.8 with `ρ`
+supplied by Theorem 5.6). The hypotheses on the objective, the sampling, and the exact iterates
+are those of `casgd_glm_finite_horizon_of_block_error`, with `L_σ = R.Lσ`. The hypothesis `hblock`
+asks, for every block `h < M` and every sample path, for an outer iteration `D` on the sampled
+rows that starts at `x̂_h` and ends at `x̂_{h+1}`, such that `D` satisfies `IsExact` and the
+requirements `IsComputed R zmax` of Theorem 5.6, every computed corrected margin satisfies
+`|ẑ_i| ≤ z_max`, and `τ < 1` and `ρ_block ≤ ρ` for the budget `D.paperBudget R` of Theorem 5.6
+with the constants of the paper. This is the statement of the paragraph "Scope" after
+Theorem 5.8: `ρ` is a uniform bound on the local radius `ρ_block` of every block, which requires
+`τ < 1` and `|ẑ_j| ≤ z_max` on every block. These conditions, Assumption 5.4, and `hadapt` are
+hypotheses; the theorem does not establish them for a given data set or recipe. -/
 theorem casgd_glm_finite_horizon_mixed_precision
     {m n s b P T : ℕ} [NeZero m] (M : ℕ) (hb : 0 < b) (hn : 0 < n) (hs : 0 < s)
     (ℓ δ : ℝ → ℝ → ℝ) (A : Fin m → Fin n → ℝ) (yv : Fin m → ℝ)
