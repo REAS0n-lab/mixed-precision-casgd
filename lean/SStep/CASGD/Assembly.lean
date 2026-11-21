@@ -29,8 +29,8 @@ import SStep.CASGD.Nilpotent
 * `expected_loss_gap_le_of_sqdist`: the final-loss bound of Theorem 5.8.
 
 `GlobalTheorem.lean` combines these results into the statement that corresponds
-to Theorem 5.8. This file does not assemble a local error bound: Theorem 5.6 is
-not formalized in this package.
+to Theorem 5.8. This file does not assemble a local error bound; Theorem 5.6 is
+proved in `MixedPrecisionTheorem`.
 -/
 
 open LeanFpAnalysis.FP

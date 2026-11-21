@@ -3,17 +3,29 @@ import SStep.CASGD.CombinedSourceBounds
 import SStep.CASGD.BlockStructure
 import SStep.CASGD.Nilpotent
 import SStep.CASGD.LocalError
+import SStep.CASGD.LocalModel
+import SStep.CASGD.Norms
+import SStep.CASGD.KernelBounds
+import SStep.CASGD.CorrectionBound
+import SStep.CASGD.LocalTheorem
+import SStep.CASGD.FirstOrder
+import SStep.CASGD.MixedPrecisionTheorem
+import SStep.CASGD.KernelInstances
+import SStep.CASGD.Losses
+import SStep.CASGD.ResidualKernel
+import SStep.CASGD.RowNorm
 import SStep.CASGD.GlobalConvergence
 import SStep.CASGD.Assembly
 import SStep.CASGD.GlobalTheorem
 import SStep.CASGD.FiniteProbability
 import SStep.CASGD.OptimizationModel
 import SStep.CASGD.SamplingModel
-import SStep.CASGD.Losses
-import SStep.CASGD.RowNorm
+import SStep.CASGD.GLMSmoothness
+import SStep.CASGD.MiniBatch
+import SStep.CASGD.GLMConvergence
 
 /-!
-# Formalized components of the mixed-precision CA-SGD error analysis
+# Formalization of the mixed-precision CA-SGD error analysis
 
 Lean 4 proofs accompanying the paper *Mixed-Precision Communication-Avoiding
 SGD for Generalized Linear Models on GPUs* (ACM Transactions on Mathematical
@@ -22,61 +34,86 @@ the docstrings of this package refer to that paper.
 
 ## Scope
 
-* Convergence (Section 5.4). `casgd_paper_global_finite_horizon_uniform_sampling`
-  proves the expected-distance bound Eq. (15) and the final-loss bound of
-  Theorem 5.8 for mini-batch SGD on independent uniform draws with
-  replacement. Its hypotheses are the conditions of Assumption 5.5 in
-  first-order form, unbiasedness and the variance bound for a single draw,
-  `η ≤ 1/L_F`, Assumption 5.4 for the exact inner iterates, and the per-block
-  perturbation bound `‖e_h‖₂ ≤ ρ`. `casgd_paper_global_finite_horizon` is the
-  underlying statement over an abstract expectation interface, with the
-  consequences of Assumption 5.5 as hypotheses.
-* Local error (Section 5.3, Appendix A.1). The package proves components of the
-  proof of Theorem 5.6: rounding and storage bounds for the margin and the Gram
-  matrix, the residual bound of Lemma A.1(iv), the strict block lower
-  triangular structure, its nilpotency and the finite Neumann sum behind `K_s`
-  (Eq. (6)), and the 2-norm of the error decomposition Eq. (22).
-* Losses (Assumption 5.2, Appendix A.2). Lipschitz constants and bounds for the
-  residuals of linear and logistic regression, and the rounding bound of
-  Lemma A.3(i).
+* Local error (Section 5.3, Appendix A.1).
+  `OuterIteration.mixed_precision_local_error_paper` is Theorem 5.6 for the
+  model of one outer iteration in `LocalModel`: the hypotheses are the storage
+  model, the kernel-factor requirement Eq. (2), the AllReduce requirement
+  Eq. (5), the correction requirement, Assumption 5.2, the two-rounding weight
+  update, `|ẑ| ≤ z_max`, and `τ < 1`; the conclusion is Eq. (11) with the
+  constants of Eq. (8) to Eq. (10). Lemma A.1(i) to (vi) and Remark A.2 are
+  proved on the way. `LocalBudget.ρblock_sub_firstOrderSum_nonneg` is the
+  first-order expansion Eq. (12), and
+  `OuterIteration.uniform_precision_local_error` is Corollary 5.7.
+* Rounding model (Section 3.2, Assumption 5.3, Appendix A.2). `KernelInstances`
+  shows that the kernel factors of Eq. (1) and Eq. (3) and the explicit
+  AllReduce coefficient of Assumption 5.3 are attained under the rounding
+  model; `ResidualKernel` proves Lemma A.3.
+* Convergence (Section 5.4, Appendix A.4).
+  `casgd_glm_finite_horizon_mixed_precision` is Theorem 5.8 for the GLM
+  objective with mini-batches of independent uniform row indices, with the
+  per-block radius `ρ` taken from Theorem 5.6. Smoothness with `L_F ≤ L_σ`,
+  the first-order form of strong convexity, unbiasedness and the variance
+  bound `σ_F²/b`, and the identification of the exact CA-SGD block with `s`
+  SGD steps are derived. `casgd_paper_global_finite_horizon_uniform_sampling`
+  and `casgd_paper_global_finite_horizon` are the underlying statements for an
+  abstract objective and an abstract expectation interface.
 
-Not formalized: Theorem 5.6 itself, Corollary 5.7, Lemma A.1(iii), (v), and
-(vi), Remark A.2, and Lemma A.3(ii) and (iii).
+## What remains a hypothesis
+
+The theorems are conditional in the same way as the paper's: bounded iterates
+(Assumption 5.4), `τ < 1`, `|ẑ| ≤ z_max`, strong convexity of `F` on `X_R`, the
+existence of a minimizer in the interior of `X_R`, and a bound on the
+per-sample gradient variance are hypotheses. The kernel factors, collective
+coefficients, and the residual coefficient `C_δ` are symbolic, as in the paper;
+the package shows that the rounding model attains the explicit values, not that
+a GPU library satisfies the rounding model. Lemma A.3(ii) and (iii) carry the
+additional hypothesis `u ≤ 1/3`, without which the bound Eq. (23) fails in the
+rounding model.
 
 ## Arithmetic model
 
 Floating-point statements use `FPModel` of the `LeanFpAnalysis` library: each
 rounded operation satisfies `fl(x op y) = (x op y)(1 + δ)` with `|δ| ≤ u`, and
-overflow and underflow are not modeled. The AllReduce bound of Assumption 5.3
-enters as a hypothesis, as in the paper.
+overflow and underflow are not modeled.
 
 ## Modules
 
-* `PerSourceBounds`: 2-norm rounding bounds for a GEMV and for a GEMM applied
-  to a vector, with the factor `γ_n` of Eq. (1).
-* `CombinedSourceBounds`: margin and Gram matrix error bounds that combine
-  kernel rounding, feature storage, and an AllReduce hypothesis; the residual
-  bound of Lemma A.1(iv).
-* `BlockStructure`: the strict block lower triangular part of a matrix and the
-  entrywise-majorant bounds behind `T_G` of Eq. (7).
-* `Nilpotent`: nilpotency of the strict block lower triangular part and the
-  resolution by the finite Neumann sum.
-* `LocalError`: amplification by a bound `K_s` on the Neumann sum (Eq. (6)) and
-  the 2-norm of the error decomposition Eq. (22).
-* `GlobalConvergence`: the expectation interface and the scalar perturbed
-  geometric recursion behind Eq. (15).
-* `Assembly`: a Frobenius bound on `K_s`, Young's inequality, the one-step and
-  block contractions of mini-batch SGD, and the expected-distance recursion.
-* `GlobalTheorem`: the convergence bound of Theorem 5.8.
-* `FiniteProbability`: an instance of the expectation interfaces for uniform
-  draws with replacement, and the convergence bound stated for it.
-* `OptimizationModel`: the convergence bound of Theorem 5.8 from strong
-  convexity on `X_R`, smoothness, and `η ≤ 1/L_F` (Assumption 5.5).
-* `SamplingModel`: the convergence bound of Theorem 5.8 for mini-batch SGD on
-  uniform draws with replacement, with the conditions on conditional
-  expectations derived from conditions on a single draw.
-* `Losses`: the constants of Assumption 5.2 for linear and logistic regression
-  and the residual rounding bound of Lemma A.3(i).
-* `RowNorm`: the bounds `‖Y‖₂ ≤ √(sb)` and `‖Yᵀ‖₂ ≤ √(sb)` of Assumption 5.1
-  and a dot product with BF16 operands and FP32 accumulation (Eq. (3)).
+Local error:
+
+* `LocalModel`: definitions. The constants of Eq. (8) to Eq. (11), the source
+  quantities of Eq. (7), the model of one outer iteration, and the GLM
+  objective and gradients.
+* `BlockStructure`, `Nilpotent`, `LocalError`: the strict block lower
+  triangular part, its nilpotency, the finite Neumann sum behind `K_s`
+  (Eq. (6)), and the 2-norm of the error decomposition Eq. (22).
+* `Norms`: the operator 2-norm as a least constant, and the consequences of
+  Assumption 5.1.
+* `KernelBounds`: Lemma A.1(i), (ii), (v).
+* `CorrectionBound`: Lemma A.1(iii) and Remark A.2.
+* `LocalTheorem`: Lemma A.1(iv), (vi), the recursion Eq. (20), the bound
+  Eq. (21), and the assembly Eq. (22).
+* `MixedPrecisionTheorem`: Theorem 5.6 and Corollary 5.7.
+* `FirstOrder`: the first-order expansion Eq. (12) and the grouping Eq. (13).
+* `KernelInstances`: Eq. (1), Eq. (3), and the explicit bound of
+  Assumption 5.3.
+* `PerSourceBounds`, `CombinedSourceBounds`: 2-norm rounding and storage
+  bounds for a GEMV and a GEMM in one format.
+* `Losses`, `ResidualKernel`: the constants of Assumption 5.2 for linear and
+  logistic regression, and Lemma A.3.
+* `RowNorm`: `‖Y‖₂ ≤ √(sb)` under Assumption 5.1.
+
+Convergence:
+
+* `GlobalConvergence`, `Assembly`, `GlobalTheorem`: the expectation interface,
+  the one-step and block contractions, and Theorem 5.8 over that interface.
+* `FiniteProbability`, `SamplingModel`: uniform draws with replacement and
+  Theorem 5.8 on that model.
+* `OptimizationModel`: Theorem 5.8 from the first-order forms of strong
+  convexity and smoothness.
+* `GLMSmoothness`: smoothness of the GLM objective with `L_F ≤ L_σ`, the
+  descent lemma, and strong convexity in first-order form.
+* `MiniBatch`: unbiasedness and variance of the mini-batch gradient, and the
+  exact CA-SGD block as `s` SGD steps.
+* `GLMConvergence`: Theorem 5.8 for the GLM objective, with `ρ` from
+  Theorem 5.6.
 -/

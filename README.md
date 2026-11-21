@@ -9,7 +9,7 @@ Software for the paper
 The repository contains distributed-memory GPU implementations of mini-batch
 SGD and of s-step (communication-avoiding) SGD for generalized linear models,
 in the precision assignments that the paper calls Recipes A to J, together
-with a Lean 4 formalization of parts of the paper's analysis. Section,
+with a Lean 4 formalization of the paper's error analysis. Section,
 equation, table, and theorem numbers in the source comments refer to the
 paper.
 
@@ -112,12 +112,12 @@ Recipes F to J and runs on more than one rank are not covered by the tests.
 
 ## Formalization
 
-`lean/` contains a Lean 4 development of components of the analysis in
-Section 5 and Appendix A, including the finite-horizon convergence bound of
-Theorem 5.8 for uniform sampling with replacement. `lean/README.md` lists
-each formal statement next to the
-statement of the paper that it corresponds to, and states what is not
-formalized.
+`lean/` contains Lean 4 proofs of the analysis in Section 5 and Appendix A:
+the local error bound of Theorem 5.6 with Lemma A.1, Corollary 5.7,
+Lemma A.3, and the convergence bound of Theorem 5.8 for the GLM objective.
+The formal statements are conditional in the same way as the paper's.
+`lean/README.md` lists each formal statement next to the statement of the
+paper that it corresponds to, and states what remains a hypothesis.
 
     cd lean
     lake exe cache get

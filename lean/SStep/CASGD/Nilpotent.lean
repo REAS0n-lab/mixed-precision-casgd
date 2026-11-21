@@ -120,7 +120,9 @@ Let `L = strictBlockLower b M` with `M ≥ 0` entrywise and
 The remainder `L^s |w|` of `neumann_resolution_approx` vanishes by
 `matPow_strictBlockLower_eq_zero`. The proof of Theorem 5.6 uses the same
 nonnegative finite inverse after Eq. (20), where it is applied to a
-componentwise inequality; the hypothesis here is a linear system. -/
+componentwise inequality; the hypothesis here is a linear system, and
+`strictBlockLower_neumann_resolution_of_le` (`LocalTheorem`) treats the
+inequality. -/
 theorem strictBlockLower_neumann_resolution (s b : ℕ) (hs : 0 < s)
     (M : Fin (s * b) → Fin (s * b) → ℝ) (hM : ∀ i j, 0 ≤ M i j)
     (v w : Fin (s * b) → ℝ)

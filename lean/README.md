@@ -1,14 +1,15 @@
 # Lean 4 formalization
 
-This directory contains Lean 4 proofs of components of the analysis in
-Section 5 and Appendix A of the paper. Numbers below refer to the paper.
+This directory contains Lean 4 proofs of the analysis in Section 5 and
+Appendix A of the paper. Numbers below refer to the paper.
 
-The package is not a formal proof of the paper's results. It proves the
-convergence bound of Theorem 5.8 for mini-batch SGD on independent uniform
-draws, from Assumptions 5.4 and 5.5 in the form stated below and with the
-per-block error bound as a hypothesis, and it proves individual steps of the
-proof of the local error bound of Theorem 5.6. The tables state, for each
-formal statement, how it relates to the statement in the paper.
+The package proves Theorem 5.6 (mixed-precision local error), its first-order
+expansion Eq. (12), Corollary 5.7, Lemma A.1, Remark A.2, Lemma A.3, and
+Theorem 5.8 (SGD convergence) for the GLM objective with the per-block radius
+taken from Theorem 5.6. Like the paper's results, the formal statements are
+conditional; the section "What remains a hypothesis" lists the conditions, and
+the tables state how each formal statement relates to the statement in the
+paper.
 
 ## Build
 
@@ -28,119 +29,141 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
   MIT license, required at a fixed commit and used unmodified). Each rounded
   operation satisfies fl(x op y) = (x op y)(1 + delta) with |delta| <= u.
   Overflow and underflow are not modeled.
-- Matrix-vector and matrix-matrix products are the sequentially accumulated
-  kernels of that library in one format. Mixed-format kernels, the kernel
-  factors of Eq. (2) for GPU libraries, and the conversion counts of Eq. (3)
-  are not modeled, apart from the dot product in `RowNorm`.
-- The AllReduce bound of Assumption 5.3 enters as a hypothesis, as in the
-  paper.
-- Expectations are taken through two abstract interfaces, `IsExpectation` and
-  `IsConditionalExpectation`. `FiniteProbability` constructs an instance of
-  both for independent uniform draws with replacement from a finite set, the
-  sampling model of Algorithm 1, line 1.
-
-## Convergence (Section 5.4, Appendix A.4)
-
-| Lean (module) | Paper | Relation |
-|---|---|---|
-| `casgd_paper_global_finite_horizon_uniform_sampling` (`SamplingModel`) | Theorem 5.8: Eq. (15) and the final-loss bound | Same conclusions for mini-batch SGD on uniform draws with replacement, from the hypotheses listed below |
-| `casgd_paper_global_finite_horizon_of_optimization_model` (`OptimizationModel`) | Theorem 5.8 | Same conclusions over the abstract expectation interfaces; the objective satisfies Assumption 5.5 in first-order form, and the conditions on the stochastic gradient are hypotheses on conditional expectations |
-| `casgd_paper_global_finite_horizon` (`GlobalTheorem`) | Theorem 5.8 | Same conclusions; the consequences of Assumption 5.5 used in the proof are hypotheses (see the end of this section) |
-| `casgd_paper_global_finite_horizon_sample_paths` (`FiniteProbability`) | Theorem 5.8 | The previous statement with the expectation taken over uniform draws with replacement |
-| `inner_grad_ge_of_strongly_convex`, `grad_sq_le_of_smooth`, `gradient_step_sq_dist_le_of_optimization_model`, `gradient_step_contract_of_optimization_model` (`OptimizationModel`) | One-step inequalities of Appendix A.4 | Same inequalities, including the term -2 eta (1 - eta L_F)(F(x) - F(x*)) that eta <= 1/L_F makes nonpositive |
-| `loss_gap_le_of_smooth`, `grad_eq_zero_of_smooth_of_minimizer` (`OptimizationModel`) | F(x) - F(x*) <= (L_F / 2) \|\|x - x*\|\|^2 and grad F(x*) = 0 | Derived from smoothness and minimality of x* |
-| `samplePathConditionalExpectation_adapted_draw` (`SamplingModel`) | Fresh samples independent of the previous iterates | Conditional expectation of a function of the current iterate and the next draw is the average over that draw |
-| `samplePathIsExpectation`, `samplePathIsConditionalExpectation` (`FiniteProbability`) | Sampling model of Algorithm 1, line 1 | Instance of the two expectation interfaces |
-| `paperGlobalDistanceBound` (`GlobalTheorem`) | Right-hand side of Eq. (15) | Same expression |
-| `paperVarianceNeighborhood` (`GlobalTheorem`), `paper_nu_s_eq_geometric_variance` (`Assembly`) | nu_s of Theorem 5.8 | Same quantity; closed form proved |
-| `expected_block_contraction_of_conditional_step_vec_upto` (`GlobalTheorem`) and its variants in `Assembly` | Exact block contraction, Eq. (24) | Unconditional expectation and generic constants; the one-step contraction is a hypothesis |
-| `expected_sgd_step_contraction_from_moments`, `conditional_sgd_step_contraction_*` (`Assembly`) | One-step contraction with factor 1 - mu_F eta | Same inequality, from the two gradient inequalities described at the end of this section; `expected_sgd_step_contraction_of_optimization_model` (`OptimizationModel`) proves it from Assumption 5.5 |
-| `young_sq_vec` (`Assembly`) | Young's inequality with parameter chi | Step of the proof |
-| `global_convergence`, `perturbed_geom_recursion` (`GlobalConvergence`) | Unrolling of the recursion to Eq. (15) | Scalar recursion; the one-block inequality is a hypothesis |
-| `expected_loss_gap_le_of_sqdist` (`Assembly`) | Final-loss bound | The inequality F(x) - F(x*) <= (L_F / 2) \|\|x - x*\|\|^2 is a hypothesis of this lemma |
-
-Hypotheses of `casgd_paper_global_finite_horizon_uniform_sampling`, next to
-the assumptions of Theorem 5.8:
-
-- Sampling. A sample path is T >= M s independent uniform draws with
-  replacement from a finite set; one draw is one mini-batch, and inner step t
-  of outer iteration h uses draw h s + t. The expectation is the average over
-  all sample paths. This is the sampling model of Assumption 5.5 and
-  Algorithm 1, line 1.
-- Objective. Strong convexity on X_R and smoothness are stated in first-order
-  form for a function F and a map gradF: F(y) >= F(x) + <gradF(x), y - x> +
-  (mu_F / 2) ||y - x||^2 for x, y in X_R, and F(y) <= F(x) + <gradF(x), y - x>
-  + (L_F / 2) ||y - x||^2 for all x, y. The map gradF is not required to be
-  the derivative of F, the second inequality is not derived from a Lipschitz
-  gradient, and L_F <= L_sigma is not derived from Assumptions 5.1 and 5.2.
-  F is an arbitrary function, not the finite sum of Section 2.
-- Minimizer. x* minimizes F over R^n and lies in X_R, and X_R contains a
-  second point. grad F(x*) = 0 is derived. The second point replaces "x* in
-  the interior of X_R"; it gives mu_F <= L_F, without which the right-hand
-  side of Eq. (15) can be negative.
-- Stochastic gradient. For x in X_R, the average of the mini-batch gradient
-  over one uniform draw equals gradF(x), and the average squared deviation is
-  at most sigma_F^2 / b. These are hypotheses on one draw. They are not
-  derived from the rows of a mini-batch, and b enters only through this
-  bound.
-- Step size. 0 < eta <= 1 / L_F, as in Assumption 5.5.
-- Bounded iterates (Assumption 5.4). The exact inner iterates at which a
-  gradient is evaluated lie in X_R, for every sample path.
-- Perturbation. ||e_h||_2 <= rho for every sample path, and e_h depends only
-  on the draws of outer iterations 0 to h (not required for the last outer
-  iteration). On this finite model every sample path has positive
-  probability, so "for every sample path" and "almost surely" coincide. In
-  the paper rho bounds the local radius of Theorem 5.6, which is not
-  formalized here; rho is a free constant in the formal statement.
-- The initial iterate is deterministic, and chi > 0 with
-  (1 + chi)(1 - mu_F eta)^s < 1, as in Theorem 5.8.
-
-`casgd_paper_global_finite_horizon` (`GlobalTheorem`) is the statement these
-results build on. In place of the conditions on the objective it assumes two
-inequalities at the visited iterates, with g the gradient of F at x:
-(a) mu_F ||x - x*||^2 <= <g, x - x*> and (b) eta ||g||^2 <= <g, x - x*>.
-(b) is stronger than what the proof in Appendix A.4 uses: the two inequalities
-of that proof give (b) only for eta <= 1 / (2 L_F). `OptimizationModel`
-therefore follows Appendix A.4 and does not use (b).
+- One outer iteration of Algorithm 1 is modeled in `LocalModel` by its exact
+  and computed quantities (`OuterIteration`) and two predicates. `IsExact` is
+  the exact inner loop z = r + alpha G_L d, d = delta(z, y_I),
+  x^(s) = x + alpha Y^T d. `IsComputed` collects the requirements under which
+  Lemma A.1 is proved: the storage model |Y~ - Y| <= u_A |Y|, the
+  kernel-factor requirement Eq. (2) for the rank-local margin GEMV, the
+  rank-local Gram matrix GEMM, and the descent-direction GEMV, the AllReduce
+  requirement Eq. (5) for the two collectives, a correction requirement,
+  Assumption 5.2 for the residual kernel, and the weight update with two
+  roundings. The ranks are an arbitrary partition of the features.
+- The correction requirement has three coefficients (`CorrectionCoeffs`):
+  |z^ - r^ - alpha G^_L d^| <= ar |r^| + alpha (aG + ac j b) |G^_L||d^| in a
+  row of inner step j. `CorrectionCoeffs.paper` gives the constants of
+  Eq. (8) and Eq. (9), and `CorrectionCoeffs.remark` those of Remark A.2.
+- The kernel factors, the collective coefficients, and C_delta are symbolic,
+  as in the paper. `KernelInstances`, `CorrectionBound`, and `ResidualKernel`
+  show that the rounding model attains the explicit values the paper states.
+- Expectations are uniform averages over sample paths of independent uniform
+  draws with replacement (`FiniteProbability`), the sampling model of
+  Algorithm 1, line 1. One draw is a mini-batch of b row indices.
 
 ## Local error (Section 5.3, Appendix A.1)
 
 | Lean (module) | Paper | Relation |
 |---|---|---|
-| `matVec_error_bound_vecNorm2` (`PerSourceBounds`) | Eq. (2) with the factor gamma_n of Eq. (1) | Kernel term of the margin and descent-direction bounds, in the 2-norm, one format |
-| `matMul_apply_error_bound_vecNorm2` (`PerSourceBounds`) | Eq. (2) for the Gram matrix product | Kernel term applied to a vector; full product, not its strict block lower part |
-| `storage_apply_error_vecNorm2`, `gram_storage_apply_error_vecNorm2` (`CombinedSourceBounds`) | Storage steps in the proofs of Lemma A.1(i) and (ii) | Steps of the proofs |
-| `margin_source_bound` (`CombinedSourceBounds`) | Lemma A.1(i), Eq. (16) | Differs: one product over all columns in place of rank-local blocks, and an AllReduce hypothesis relative to \|Y\|\|x\| in place of Eq. (5). The first-order coefficient agrees with theta_r of Eq. (8); higher-order terms differ |
-| `gram_source_bound` (`CombinedSourceBounds`) | Lemma A.1(ii) | Differs: full Gram matrix applied to d, without the strict block lower restriction or the factor alpha; the kernel bound is a hypothesis. The first-order coefficient agrees with theta_G of Eq. (8) |
-| `residual_source_bound` (`CombinedSourceBounds`) | Lemma A.1(iv) | Same statement; the componentwise bound of Assumption 5.2 is a hypothesis, as in the paper |
-| `strictBlockLower`, `strictBlockLower_abs_le_mask`, `strictBlockLower_apply_bound_scaled` (`BlockStructure`) | G_L, H_L, and the bound by T_G of Eq. (7) | Definition and steps of the proof |
-| `matPow_strictBlockLower_eq_zero` (`Nilpotent`) | Nilpotency behind the finite sum in Eq. (6) | Same statement |
-| `strictBlockLower_neumann_resolution` (`Nilpotent`) | Step after Eq. (20) | Differs: assumes the linear system (I - L) w = v, where the paper starts from a componentwise inequality |
-| `strictBlockLower_neumann_resolution_norm` (`LocalError`) | K_s of Eq. (6) | K_s is any bound on the 2-norm of the Neumann sum |
-| `neumann_opNorm2Le_frob` (`Assembly`) | K_s of Eq. (6) | Uses the Frobenius norm of the Neumann sum, an upper bound on K_s |
-| `master_decomposition_bound`, `master_decomposition_rect` (`LocalError`) | Eq. (22) in the 2-norm | The identity Eq. (22) is a hypothesis |
-| `rectOpNorm2Le_sqrt_card_of_row_norm_le`, `rectOpNorm2Le_transpose_sqrt_of_row_norm_le` (`RowNorm`) | \|\|Y\|\|_2 <= sqrt(sb) under Assumption 5.1 | Same statement |
-| `bf16_fp32_dotProduct_error` (`RowNorm`) | Eq. (3) | One dot product with both operands converted (c = 2); the bound has a different form and is not shown to equal the factor of Eq. (3) |
+| `OuterIteration.mixed_precision_local_error_paper` (`MixedPrecisionTheorem`) | Theorem 5.6, Eq. (11), and the bound on \|\|d^ - d\|\|_2 | Same statement for the model above, with K_s, \|\|H_L\|\|_2, \|\|Y\|\|_2, beta_Y the exact operator 2-norms (`paperBudget`) |
+| `OuterIteration.mixed_precision_local_error` (`MixedPrecisionTheorem`) | Theorem 5.6 | The same with any valid bounds in place of the four norms |
+| `KernelParams.θr`, `θG`, `θg`, `ψc`; `LocalBudget.Br` ... `ρblock` (`LocalModel`) | Eq. (8), (9), (10), (11) | Same expressions; psi_c and B_c are written in the correction coefficients, and `KernelParams.ψc_paper`, `LocalBudget.Bc_paper` (`CorrectionBound`) show that they equal the displayed ones |
+| `OuterIteration.Tr`, `TG`, `Tg`, `Tc` (`LocalModel`) | Source quantities, Eq. (7) | Same quantities |
+| `strictBlockLower_neumannSum_inverse` (`LocalTheorem`), `opNorm2Le_opNorm2` (`Norms`) | K_s of Eq. (6) | The finite Neumann sum is the inverse of I - L_sigma alpha \|G_L\|, and K_s is its operator 2-norm |
+| `margin_error_abs`, `margin_error_norm` (`KernelBounds`) | Lemma A.1(i), Eq. (16) | Same statement |
+| `gram_error_abs`, `gramL_error_abs`, `gram_apply_error_norm`, `gramL_error_opNorm2Le` (`KernelBounds`) | Lemma A.1(ii), Eq. (17) | Same statement |
+| `correction_error_abs`, `qcEx_norm_le` (`CorrectionBound`) | Lemma A.1(iii), Eq. (19) | Same statement, for general correction coefficients |
+| `correction_abs_le_of_paper_model` (`CorrectionBound`) | Eq. (18): three roundings at u_c | The arithmetic model of the proof implies the correction requirement with the coefficients of Eq. (9) |
+| `correction_abs_le_of_remark_model`, `KernelParams.ψc_remark`, `LocalBudget.Bc_remark`, `CorrectionCoeffs.remark_zero` (`CorrectionBound`) | Remark A.2 | Same constants, for the arithmetic model stated in the docstring: converted operands, two roundings at u_c, and an output store |
+| `residual_kernel_error_norm_le` (`LocalTheorem`) | Lemma A.1(iv) | Same statement |
+| `descent_error_abs` (`KernelBounds`), `descent_error_norm_le` (`LocalTheorem`) | Lemma A.1(v) | Same statement |
+| `update_error_norm_le` (`LocalTheorem`) | Lemma A.1(vi) | Same statement |
+| `residual_history_recursion`, `strictBlockLower_neumann_resolution_of_le`, `residual_history_error_le` (`LocalTheorem`) | Eq. (20), the step after it, Eq. (21) | Same statements; the vector w uses alpha theta_G H_L \|d\| in place of \|q_G\| |
+| `local_error_of_kernel_bounds` (`LocalTheorem`) | Assembly, Eq. (22) | Theorem 5.6 from the conclusions of Lemma A.1(i), (ii), (iii), (v) |
+| `LocalBudget.ρblock_sub_firstOrderSum_nonneg` (`FirstOrder`) | Eq. (12): rho_block = sum of the nine rows + a nonnegative remainder | Same statement, for first-order kernel factors bounded by the kernel factors |
+| `OuterIteration.uniform_precision_local_error` (`MixedPrecisionTheorem`), `LocalBudget.firstOrderSum_le_grouped` (`FirstOrder`) | Corollary 5.7, Eq. (13), (14) | Same statement; as in the paper, the grouped sum bounds only the first-order part |
+| `rectOpNorm2_Y_le_rectOpNorm2_abs_Y`, `rectOpNorm2_abs_le_frobNormRect`, `frobNormRect_le_sqrt_card_of_row_norm_le`, `frobNormRect_gram_le_card`, `frobNormRect_strictBlockLower_gram_le_card` (`Norms`) | Assumption 5.1 and \|\|Y\|\|_2 <= beta_Y <= \|\|Y\|\|_F <= sqrt(sb) | Same statements |
+| `matPow_strictBlockLower_eq_zero` (`Nilpotent`), `strictBlockLower` (`BlockStructure`), `master_decomposition_rect` (`LocalError`) | Nilpotency, G_L and H_L, 2-norm of Eq. (22) | Steps of the proof |
 
-## Losses (Assumption 5.2, Appendix A.2)
+## Rounding model (Section 3.2, Assumption 5.3, Appendix A.2)
 
-| Lean (module `Losses`) | Paper | Relation |
+| Lean (module) | Paper | Relation |
 |---|---|---|
-| `leastSquaresResidual_lipschitz` | Assumption 5.2, L_sigma = 1 | Same statement |
-| `leastSquaresResidual_abs_le` | Assumption 5.2, D_delta for linear regression | Same, with one margin bound in the role of max{R, z_max} |
-| `leastSquaresRoundedResidual_error_le` | Lemma A.3(i), C_delta = 1 | Same statement for operands used without conversion; the case with a conversion is not formalized |
-| `logisticResidual_lipschitz_binary` | Assumption 5.2, L_sigma = 1/4 | Same statement |
-| `logisticResidual_abs_le_one_binary` | Assumption 5.2, D_delta = 1 | Same statement |
-| `logisticRoundedResidual_error_le` | Lemma A.3(ii), Eq. (23) | Different kernel: the sigmoid is exact and only the multiplications and the subtraction round. The paper's kernel has a rounded exponential and a rounded division |
+| `fl_dotProduct_error_gammaQ` (`KernelInstances`) | Eq. (1); phi = gamma_q for a single-format kernel | Same statement for one output entry |
+| `convertedKernel_error`, `fl_dotProduct_converted_error`, `kernel_outputStore_error` (`KernelInstances`) | Eq. (3) and the narrower output store | Same factors; c conversions enter through (1 + a)(1 + a') <= (1 + u_16)^c |
+| `OuterIteration.marginKernel_of_fl_dotProduct` (`KernelInstances`) | Eq. (2) for the margin GEMV | The kernel requirement of `IsComputed` from sequentially accumulated dot products over each rank's columns. The Gram matrix and descent-direction kernels are not instantiated |
+| `ReductionTree.allReduce_error`, `OuterIteration.marginAllReduce_of_reductionTree` (`KernelInstances`) | Assumption 5.3: kappa_AR <= (1 + u_cast)(1 + u)^D - 1 | Same bound, for a binary reduction tree over the ranks |
+| `leastSquaresResidual_lipschitz`, `leastSquaresResidual_abs_le` (`Losses`) | Assumption 5.2 for linear regression | Same statements, with one margin bound in the role of max{R, z_max} |
+| `logisticResidual_lipschitz_binary`, `logisticResidual_abs_le_one_binary` (`Losses`) | Assumption 5.2 for logistic regression | Same statements |
+| `leastSquaresRoundedResidual_error_le` (`Losses`), `leastSquaresConvertedResidual_error_le` (`ResidualKernel`) | Lemma A.3(i) | Same statements, without and with a conversion |
+| `logisticKernelResidual_error_le` (`ResidualKernel`) | Lemma A.3(ii), Eq. (23) | Same bound, with the additional hypothesis u <= 1/3 (see below) |
+| `logisticStoredKernelResidual_error_le` (`ResidualKernel`) | Lemma A.3(iii) | Same bound, with u <= 1/3 |
 
-## Not formalized
+Lemma A.3(ii) is stated in the paper for any unit roundoff. Its proof uses
+|1 - pi^| <= 1, which requires (1 + u)/(1 - u) <= 2, that is u <= 1/3, and
+for u = 1/2 the bound Eq. (23) fails in the rounding model. The formal
+statements therefore assume u <= 1/3, which holds for every floating-point
+format.
 
-- Theorem 5.6 (the mixed-precision local error bound), its first-order
-  expansion Eq. (12), and Corollary 5.7.
-- Lemma A.1(iii) (correction), (v) (descent direction), and (vi) (weight
-  update), and Remark A.2.
-- Lemma A.3(ii) for the kernel of Eq. (23), and Lemma A.3(iii).
-- For the convergence theorem: the bound L_F <= L_sigma from Assumptions 5.1
-  and 5.2, the first-order smoothness inequality from a Lipschitz gradient,
-  unbiasedness and the variance bound of a mini-batch gradient from the rows
-  it averages, and the link between rho and Theorem 5.6.
+The older statements `margin_source_bound`, `gram_source_bound`
+(`CombinedSourceBounds`), `bf16_fp32_dotProduct_error` (`RowNorm`), and
+`logisticRoundedResidual_error_le` (`Losses`) prove related bounds in a
+different form (one product over all columns, both operands converted, a
+kernel with an exact sigmoid). The statements in the tables supersede them.
+
+## Convergence (Section 5.4, Appendix A.4)
+
+| Lean (module) | Paper | Relation |
+|---|---|---|
+| `casgd_glm_finite_horizon_mixed_precision` (`GLMConvergence`) | Theorem 5.8 with rho bounding rho_block of Theorem 5.6 | Same conclusions for the GLM objective, with L_sigma in place of L_F; hypotheses listed below |
+| `casgd_glm_finite_horizon_of_block_error` (`GLMConvergence`) | Theorem 5.8 | The same with the per-block error bound \|\|x^(s) computed - x^(s) exact\|\|_2 <= rho as a hypothesis |
+| `casgd_paper_global_finite_horizon_uniform_sampling` (`SamplingModel`) | Theorem 5.8 | Same conclusions for an abstract objective and stochastic gradient with constant L_F; first-order conditions and single-draw moment conditions are hypotheses |
+| `casgd_paper_global_finite_horizon_of_optimization_model` (`OptimizationModel`), `casgd_paper_global_finite_horizon` (`GlobalTheorem`) | Theorem 5.8 | The same over the abstract expectation interfaces |
+| `glmGradient_lipschitz_of_row_norm_le`, `glm_firstOrderSmooth_of_row_norm_le` (`GLMSmoothness`) | L_F <= L_sigma from Assumptions 5.1 and 5.2 (Appendix A.4) | Same statement |
+| `firstOrderSmooth_of_lipschitz_gradient`, `descent_of_lipschitz_deriv` (`GLMSmoothness`) | Smoothness inequality used in Appendix A.4 | Derived from a Lipschitz gradient |
+| `firstOrderStronglyConvexOn_of_strongly_convex` (`GLMSmoothness`) | Strong convexity inequality used in Appendix A.4 | Derived from the definition of strong convexity on X_R |
+| `exists_mem_ball_ne_of_norm_lt` (`GLMSmoothness`) | x* in the interior of X_R | Gives the second point of X_R that the abstract theorem needs |
+| `glmBatchGradient_unbiased`, `glmBatchGradient_variance`, `glmBatchGradient_variance_le` (`MiniBatch`) | Unbiasedness and the variance bound sigma_F^2 / b of Assumption 5.5 | Derived for b independent uniform row indices; the variance is exactly the per-sample variance divided by b |
+| `glmSampleVariance_le_sq_of_bounded_residual` (`MiniBatch`) | "bounded variance on the stated region" | sigma_F^2 = D_delta^2 is admissible under Assumptions 5.1 and 5.2 |
+| `IsExact.margin_eq_xin`, `IsExact.xin_succ`, `stochasticBlockState_glmBatchGradient_eq_xs` (`MiniBatch`) | "The exact CA-SGD block is the composition of s mini-batch SGD steps", eta = b alpha | Derived from the exact inner loop of Appendix A.1 |
+| `OuterIteration.exists_isExact` (`MiniBatch`) | Existence of the exact inner loop | Derived |
+| `inner_grad_ge_of_strongly_convex`, `grad_sq_le_of_smooth`, `gradient_step_contract_of_optimization_model`, `loss_gap_le_of_smooth` (`OptimizationModel`) | One-step inequalities and the final-loss bound of Appendix A.4 | Same inequalities |
+| `samplePathConditionalExpectation_adapted_draw` (`SamplingModel`) | Fresh samples independent of the previous iterates | Conditional expectation of a function of the current iterate and the next draw is the average over that draw |
+| `paperGlobalDistanceBound`, `paperVarianceNeighborhood` (`GlobalTheorem`) | Right-hand side of Eq. (15), nu_s | Same expressions |
+| `expected_block_contraction_of_conditional_step_vec_upto` (`GlobalTheorem`), `young_sq_vec` (`Assembly`), `global_convergence` (`GlobalConvergence`) | Eq. (24), Young's inequality, unrolling to Eq. (15) | Steps of the proof |
+
+Hypotheses of `casgd_glm_finite_horizon_mixed_precision`:
+
+- Data and loss. Rows of A have 2-norm at most 1 (Assumption 5.1). The loss
+  l(r, y) is differentiable in the margin with derivative -delta(r, y), and
+  delta is L_sigma-Lipschitz in the margin (Assumption 5.2).
+- Objective. F is mu_F-strongly convex on X_R = {x : ||x||_2 <= R}, in the
+  standard form F(x + t(y - x)) <= (1 - t) F(x) + t F(y) - (mu_F / 2) t (1 - t)
+  ||y - x||^2. x* minimizes F over R^n and ||x*||_2 < R. There is at least
+  one feature.
+- Variance. The per-sample gradient variance is at most sigma_F^2 on X_R.
+- Step size. 0 < eta <= 1 / L_sigma. The paper requires eta <= 1 / L_F and
+  shows L_F <= L_sigma; the formal statement uses L_sigma as the smoothness
+  constant throughout, including in the final-loss bound.
+- Sampling. T >= M s independent uniform mini-batches of b row indices; inner
+  step t of block h uses draw h s + t. The initial iterate is deterministic,
+  and the iterate x^_h depends only on the draws of blocks 0 to h - 1.
+- Bounded iterates (Assumption 5.4). The exact inner iterates lie in X_R for
+  every sample path.
+- Computed iteration. For every block and sample path there is an outer
+  iteration on the sampled rows that starts at x^_h and ends at x^_{h+1},
+  satisfies `IsExact` and `IsComputed`, has |z^| <= z_max, tau < 1, and
+  rho_block <= rho.
+- chi > 0 with (1 + chi)(1 - mu_F eta)^s < 1, as in Theorem 5.8.
+
+Bounds that the paper assumes almost surely are required for every sample
+path; on the finite model every sample path has positive probability.
+
+## What remains a hypothesis
+
+- The conditions of the paper's theorems: bounded iterates, tau < 1,
+  |z^| <= z_max, strong convexity on X_R, a minimizer in the interior of X_R,
+  and a variance bound. The package does not establish them for a data set or
+  a recipe.
+- That an implementation satisfies the requirements of `IsComputed`. The
+  package shows that sequentially accumulated kernels, a reduction tree, and
+  the correction and residual arithmetic of the paper satisfy them under the
+  rounding model. It does not model a GPU library, an MPI or NCCL collective,
+  or the device exponential, and phi_exp of Lemma A.3 is symbolic.
+- The values of the rounding-model parameters for a format (for example
+  u_BF16 = 2^-8) and the reduction-length conditions n_loc u < 1, s b u < 1,
+  (s - 1) b u_c < 1, which appear as hypotheses where they are used.
+- Theorem 5.8 is proved for the GLM objective with constant L_sigma and for
+  an abstract objective with constant L_F. It is not proved for the GLM
+  objective with a constant L_F < L_sigma supplied separately; the abstract
+  statement covers that case when its first-order smoothness hypothesis is
+  established for L_F.

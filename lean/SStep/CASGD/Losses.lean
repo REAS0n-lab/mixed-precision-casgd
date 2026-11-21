@@ -22,7 +22,8 @@ For the logistic residual the file also bounds the rounding error of a kernel
 that rounds two multiplications and one subtraction and evaluates the sigmoid
 exactly (`logisticRoundedResidual_error_le`). This is not the kernel of
 Lemma A.3(ii), which evaluates the exponential with a relative error `φ_exp`
-and performs a rounded division. Lemma A.3(ii) and (iii) are not formalized.
+and performs a rounded division. `ResidualKernel` proves Lemma A.3(ii) and
+(iii) for that kernel.
 
 `ResidualLipschitzModel` and `ResidualOperatingModel` bundle a residual with
 these constants.

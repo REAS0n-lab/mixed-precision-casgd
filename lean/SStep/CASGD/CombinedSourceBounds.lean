@@ -44,8 +44,9 @@ The margin and Gram matrix bounds are not the statements of Lemma A.1(i) and
   passage to the strict block lower triangular part.
 
 To first order in the unit roundoffs the coefficients agree with `θ_r` and
-`θ_G` of Eq. (8); the higher-order terms differ. The correction error `q_c` of
-Lemma A.1(iii) is not formalized in this package.
+`θ_G` of Eq. (8); the higher-order terms differ. `KernelBounds` proves
+Lemma A.1(i) and (ii) with the constants of Eq. (8), and `CorrectionBound`
+proves Lemma A.1(iii).
 
 ## Proof technique
 

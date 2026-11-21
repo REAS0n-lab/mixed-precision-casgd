@@ -18,9 +18,9 @@ vectors.
   on `‖Yᵀ‖₂`.
 
 The linear system and the identity Eq. (22) are hypotheses of these theorems.
-The other steps of the proof of Theorem 5.6 are not formalized in this package:
-the correction bound of Lemma A.1(iii), the bounds on `e_outer` and `e_AXPY` of
-Lemma A.1(v) and (vi), and the feedback coefficient `τ` of Eq. (10).
+`LocalTheorem` proves the recursion Eq. (20) as a componentwise inequality, the
+identity Eq. (22), and the bound with the feedback coefficient `τ` of Eq. (10)
+for the model of `LocalModel`.
 -/
 
 open LeanFpAnalysis.FP

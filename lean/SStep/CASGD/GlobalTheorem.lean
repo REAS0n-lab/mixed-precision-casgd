@@ -26,8 +26,9 @@ The hypotheses differ from those of Theorem 5.8 as follows.
   derives `hsgdLaw`, `hunbiased`, and `hvar` for uniform draws with
   replacement.
 * The perturbation bound `‖e_h‖₂ ≤ ρ` is a hypothesis for every outcome
-  (`herr`). In the paper `ρ` bounds the local radius `ρ_block` of Theorem 5.6,
-  which is not formalized in this package.
+  (`herr`). In the paper `ρ` bounds the local radius `ρ_block` of Theorem 5.6;
+  `casgd_glm_finite_horizon_mixed_precision` (`GLMConvergence`) takes `ρ` from
+  that theorem.
 * The inequality `F(x̂_M) - F(x⋆) ≤ (L_F/2) ‖x̂_M - x⋆‖₂²` is a hypothesis
   (`hloss`); `loss_gap_le_of_smooth` (`OptimizationModel`) derives it.
 * The initial iterate is deterministic (`hinit`).

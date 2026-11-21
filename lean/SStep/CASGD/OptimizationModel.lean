@@ -50,10 +50,12 @@ SC and SM are the first-order characterizations of `μ_F`-strong convexity on
 `X_R` and of the upper bound implied by an `L_F`-Lipschitz gradient. They are
 hypotheses on the pair `(F, gradF)`: `gradF` is not required to be the
 derivative of `F`, and the Lipschitz bound `L_F ≤ L_σ` that Appendix A.4
-obtains from Assumptions 5.1 and 5.2 is not derived. Convexity of `X_R` is not
-used, because SC is assumed for every pair of points of `X`. The conditions on
-the stochastic gradient remain hypotheses on conditional expectations in this
-module; `SamplingModel` derives them for uniform draws with replacement.
+obtains from Assumptions 5.1 and 5.2 is not derived in this module. Convexity
+of `X_R` is not used, because SC is assumed for every pair of points of `X`.
+The conditions on the stochastic gradient remain hypotheses on conditional
+expectations in this module; `SamplingModel` derives them for uniform draws
+with replacement. `GLMSmoothness` derives SC and SM for the GLM objective from
+the standard definitions and from Assumptions 5.1 and 5.2.
 -/
 
 open LeanFpAnalysis.FP
