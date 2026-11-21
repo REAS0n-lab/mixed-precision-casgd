@@ -1,0 +1,12 @@
+# CMake build trees
+build/
+build-*/
+
+# Lean / Lake
+lean/.lake/
+
+# Editors and OS
+.DS_Store
+*.swp
+.vscode/
+.idea/
