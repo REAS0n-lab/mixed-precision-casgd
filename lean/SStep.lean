@@ -5,6 +5,7 @@ import SStep.CASGD.KernelBounds
 import SStep.CASGD.CorrectionBound
 import SStep.CASGD.LocalTheorem
 import SStep.CASGD.FirstOrder
+import SStep.CASGD.RmixSecondOrder
 import SStep.CASGD.MixedPrecisionTheorem
 import SStep.CASGD.KernelInstances
 import SStep.CASGD.Losses
@@ -32,8 +33,10 @@ the docstrings of this package refer to that paper.
   Eq. (5), the correction requirement, Assumption 5.2, the two-rounding weight
   update, `|ẑ| ≤ z_max`, and `τ < 1`; the conclusion is Eq. (11) with the
   constants of Eq. (8) to Eq. (10). Lemma A.1(i) to (vi) and Remark A.2 are
-  proved on the way. `LocalBudget.ρblock_sub_firstOrderSum_nonneg` is the
-  first-order expansion Eq. (12), and
+  proved on the way. `LocalBudget.ρblock_sub_firstOrderSum_nonneg` gives the
+  sign of the Eq. (12) remainder. `RmixSecondOrder.rmix_quadratic` bounds its
+  magnitude by `C t²` locally along a fixed roundoff direction, using the
+  explicit kernel factors of Section 3.2 and the main correction model.
   `OuterIteration.uniform_precision_local_error` is Corollary 5.7.
 * Rounding model (Section 3.2, Assumption 5.3, Appendix A.2). `KernelInstances`
   shows that the kernel factors of Eq. (1) and Eq. (3) and the explicit
@@ -88,6 +91,7 @@ Local error:
   Eq. (21), and the assembly Eq. (22).
 * `MixedPrecisionTheorem`: Theorem 5.6 and Corollary 5.7.
 * `FirstOrder`: the first-order expansion Eq. (12) and the grouping Eq. (13).
+* `RmixSecondOrder`: the quadratic bound on the remainder of Eq. (12).
 * `KernelInstances`: Eq. (1), Eq. (3), and the explicit bound of
   Assumption 5.3.
 * `Losses`, `ResidualKernel`: the constants of Assumption 5.2 for linear and

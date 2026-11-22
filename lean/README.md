@@ -70,9 +70,19 @@ only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
 | `residual_history_recursion`, `strictBlockLower_neumann_resolution_of_le`, `residual_history_error_le` (`LocalTheorem`) | Eq. (20), the step after it, Eq. (21) | Same statements; the vector w uses alpha theta_G H_L \|d\| in place of \|q_G\| |
 | `local_error_of_kernel_bounds` (`LocalTheorem`) | Assembly, Eq. (22) | Theorem 5.6 from the conclusions of Lemma A.1(i), (ii), (iii), (v) |
 | `LocalBudget.ρblock_sub_firstOrderSum_nonneg` (`FirstOrder`) | Eq. (12): rho_block = sum of the nine rows + a nonnegative remainder | Same statement, for first-order kernel factors bounded by the kernel factors |
+| `RmixSecondOrder.rmix_quadratic` (`RmixSecondOrder`) | Quadratic bound on the Eq. (12) remainder | For a fixed block and roundoff direction, the absolute remainder is at most `C t²` for `\|t\| < ε`. Uses the kernel factors of Section 3.2 and `CorrectionCoeffs.paper`. |
 | `OuterIteration.uniform_precision_local_error` (`MixedPrecisionTheorem`), `LocalBudget.firstOrderSum_le_grouped` (`FirstOrder`) | Corollary 5.7, Eq. (13), (14) | Same statement; as in the paper, the grouped sum bounds only the first-order part |
 | `rectOpNorm2_Y_le_rectOpNorm2_abs_Y`, `OuterIteration.rectOpNorm2_abs_Y_le_sqrt`, `rectOpNorm2_abs_le_frobNormRect`, `frobNormRect_le_sqrt_card_of_row_norm_le`, `rectOpNorm2_le_sqrt_card_of_row_norm_le`, `frobNormRect_gram_le_card`, `frobNormRect_strictBlockLower_gram_le_card` (`Norms`) | Assumption 5.1 and \|\|Y\|\|_2 <= beta_Y <= \|\|Y\|\|_F <= sqrt(sb) | Same statements |
 | `matPow_strictBlockLower_eq_zero`, `strictBlockLower`, `master_decomposition_rect` (`Preliminaries`) | Nilpotency, G_L and H_L, 2-norm of Eq. (22) | Steps of the proof |
+
+In `RmixSecondOrder`, `t` scales the roundoffs and the linear collective
+coefficients together. The sampled block, exact recurrence, reduction lengths,
+and symbolic coefficients such as `C_delta` are fixed. The constants `C` and
+`ε` can depend on the block and the direction. `firstOrderSum_scaled` identifies
+the linear term with Eq. (12) evaluated at the scaled roundoffs, so the
+existing nonnegativity theorem applies under its hypotheses. The general
+`rho_expands` theorem takes quadratic expansions of the three kernel factors
+as hypotheses.
 
 ## Rounding model (Section 3.2, Assumption 5.3, Appendix A.2)
 
