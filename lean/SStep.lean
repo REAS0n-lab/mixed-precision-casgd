@@ -43,12 +43,15 @@ the docstrings of this package refer to that paper.
   AllReduce coefficient of Assumption 5.3 are attained under the rounding
   model; `ResidualKernel` proves Lemma A.3.
 * Convergence (Section 5.4, Appendix A.4).
-  `casgd_glm_finite_horizon_mixed_precision` is Theorem 5.8 for the GLM
-  objective with mini-batches of independent uniform row indices, with the
-  per-block radius `ρ` taken from Theorem 5.6. Smoothness with `L_F ≤ L_σ`,
-  the first-order form of strong convexity, unbiasedness and the variance
-  bound `σ_F²/b`, and the identification of the exact CA-SGD block with `s`
-  SGD steps are derived. `casgd_paper_global_finite_horizon_uniform_sampling`
+  `casgd_glm_finite_horizon_mixed_precision_of_smooth` is Theorem 5.8 for the
+  GLM objective with mini-batches of independent uniform row indices. It uses
+  the objective smoothness bound `L_F` for the step size and final loss and
+  takes the per-block radius `ρ` from Theorem 5.6 with `L_σ` in its local
+  budget. The first-order form of strong convexity, unbiasedness and the
+  variance bound `σ_F²/b`, and the identification of the exact CA-SGD block
+  with `s` SGD steps are derived. `casgd_glm_finite_horizon_mixed_precision`
+  derives an objective smoothness bound by taking `L_F = L_σ`.
+  `casgd_paper_global_finite_horizon_uniform_sampling`
   is the underlying statement for an abstract objective and stochastic
   gradient.
 

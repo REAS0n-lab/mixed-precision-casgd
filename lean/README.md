@@ -107,10 +107,20 @@ formal statements carry the hypothesis u <= 1/3.
 
 ## Convergence (Section 5.4, Appendix A.4)
 
+The GLM convergence theorems with suffix `_of_smooth` accept a proof of
+`FirstOrderSmooth F gradF LF`. The objective smoothness constant `L_F`
+sets the step-size limit `1 / L_F` and the final-loss factor `L_F / 2`.
+The residual Lipschitz constant `L_sigma` enters the local budget of
+Theorem 5.6. `firstOrderSmooth_of_lipschitz_gradient` derives the smoothness
+hypothesis from an `L_F`-Lipschitz gradient. `glm_firstOrderSmooth` can use
+an operator norm bound `c` on the feature matrix to give `L_F = L_sigma c²/m`.
+The two specializations without the suffix derive smoothness from
+Assumptions 5.1 and 5.2 using `L_F = L_sigma`.
+
 | Lean (module) | Paper | Relation |
 |---|---|---|
-| `casgd_glm_finite_horizon_mixed_precision` (`GLMConvergence`) | Theorem 5.8 with rho bounding rho_block of Theorem 5.6 | Same conclusions for the GLM objective, with L_sigma in place of L_F; hypotheses listed below |
-| `casgd_glm_finite_horizon_of_block_error` (`GLMConvergence`) | Theorem 5.8 | The same with the per-block error bound \|\|x^(s) computed - x^(s) exact\|\|_2 <= rho as a hypothesis |
+| `casgd_glm_finite_horizon_mixed_precision_of_smooth` (`GLMConvergence`) | Theorem 5.8 with rho bounding rho_block of Theorem 5.6 | GLM theorem with objective smoothness L_F and local residual Lipschitz constant L_sigma |
+| `casgd_glm_finite_horizon_of_block_error_of_smooth` (`GLMConvergence`) | Theorem 5.8 | The same with the per-block error bound \|\|x^(s) computed - x^(s) exact\|\|_2 <= rho as a hypothesis |
 | `casgd_paper_global_finite_horizon_uniform_sampling` (`SamplingModel`) | Theorem 5.8 | Same conclusions for an abstract objective and stochastic gradient with constant L_F; first-order conditions and single-draw moment conditions are hypotheses |
 | `glmGradient_lipschitz_of_row_norm_le`, `glm_firstOrderSmooth_of_row_norm_le` (`GLMSmoothness`) | L_F <= L_sigma from Assumptions 5.1 and 5.2 (Appendix A.4) | Same statement |
 | `firstOrderSmooth_of_lipschitz_gradient`, `descent_of_lipschitz_deriv` (`GLMSmoothness`) | Smoothness inequality used in Appendix A.4 | Derived from a Lipschitz gradient |
@@ -125,21 +135,19 @@ formal statements carry the hypothesis u <= 1/3.
 | `paperGlobalDistanceBound`, `paperVarianceNeighborhood` (`OptimizationModel`) | Right-hand side of Eq. (15), nu_s | Same expressions |
 | `expected_block_contraction_of_conditional_step_vec_upto` (`SamplingModel`), `young_sq_vec`, `global_convergence_upto` (`OptimizationModel`) | Eq. (24), Young's inequality, unrolling to Eq. (15) | Steps of the proof |
 
-Hypotheses of `casgd_glm_finite_horizon_mixed_precision`:
+Hypotheses of `casgd_glm_finite_horizon_mixed_precision_of_smooth`:
 
-- Data and loss. Rows of A have 2-norm at most 1 (Assumption 5.1). The loss
-  l(r, y) is differentiable in the margin with derivative -delta(r, y), and
+- Data and loss. The loss l(r, y) is differentiable in the margin with
+  derivative -delta(r, y), and
   delta is L_sigma-Lipschitz in the margin for every label of the data set
   (Assumption 5.2). For logistic regression with labels in {-1, +1},
   `logisticResidual_lipschitz_binary` gives L_sigma = 1/4.
 - Objective. F is mu_F-strongly convex on X_R = {x : ||x||_2 <= R}, in the
   standard form F(x + t(y - x)) <= (1 - t) F(x) + t F(y) - (mu_F / 2) t (1 - t)
-  ||y - x||^2. x* minimizes F over R^n and ||x*||_2 < R. There is at least
-  one feature.
+  ||y - x||^2. F satisfies the global first-order upper bound with constant
+  L_F. x* minimizes F over R^n and ||x*||_2 < R. There is at least one feature.
 - Variance. The per-sample gradient variance is at most sigma_F^2 on X_R.
-- Step size. 0 < eta <= 1 / L_sigma. The paper requires eta <= 1 / L_F and
-  shows L_F <= L_sigma; the formal statement uses L_sigma as the smoothness
-  constant throughout, including in the final-loss bound.
+- Step size. L_F > 0 and 0 < eta <= 1 / L_F.
 - Sampling. T >= M s independent uniform mini-batches of b row indices; inner
   step t of block h uses draw h s + t. The initial iterate is deterministic,
   and the iterate x^_h depends only on the draws of blocks 0 to h - 1.
@@ -177,8 +185,3 @@ path; on the finite model every sample path has positive probability.
 - The values of the rounding-model parameters for a format (for example
   u_BF16 = 2^-8) and the reduction-length conditions n_loc u < 1, s b u < 1,
   (s - 1) b u_c < 1, which appear as hypotheses where they are used.
-- Theorem 5.8 is proved for the GLM objective with constant L_sigma and for
-  an abstract objective with constant L_F. It is not proved for the GLM
-  objective with a constant L_F < L_sigma supplied separately; the abstract
-  statement covers that case when its first-order smoothness hypothesis is
-  established for L_F.
