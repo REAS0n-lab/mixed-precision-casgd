@@ -43,6 +43,7 @@
 #include <cuda_runtime.h>
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
+#include <math_constants.h>
 #include <cublas_v2.h>
 #include <thrust/device_ptr.h>
 #include <thrust/extrema.h>
@@ -52,6 +53,17 @@
 #include "kernels_common.cuh"
 
 namespace metrics {
+
+// Any rank can terminate the run if objective evaluation detects divergence.
+template<typename T>
+inline T checked_loss(T value, const char* name) {
+    if (!std::isfinite(value)) {
+        std::fprintf(stderr, "[rank %d] nonfinite %s (%g). Aborting.\n",
+                     g_rank, name, (double)value);
+        MPI_Abort(MPI_COMM_WORLD, 7);
+    }
+    return value;
+}
 
 // Sets the cuBLAS handle to host pointer mode for the lifetime of the object
 // and restores the previous mode on destruction. The solvers keep the handle
@@ -137,11 +149,12 @@ inline void widen_to_f64(const __half* src, double* dst, size_t n, cudaStream_t 
 // losses.hpp; Loss is a template parameter, so Loss::loss_f64 is resolved at
 // instantiation.
 template<typename Loss>
-__global__ void loss_per_sample_f64(const double* __restrict__ mu,
+__global__ void loss_per_sample_f64(const double*              mu,
                                     const double* __restrict__ y,
-                                    double* __restrict__ out, int m) {
+                                    double*                    out, int m) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < m) out[i] = Loss::loss_f64(mu[i], y[i]);
+    if (i < m)
+        out[i] = isfinite(mu[i]) && isfinite(y[i]) ? Loss::loss_f64(mu[i], y[i]) : CUDART_NAN;
 }
 }  // namespace detail
 
@@ -243,7 +256,7 @@ struct LossRefFP64 {
             comp = (u - sum) - t;
             sum = u;
         }
-        return sum / (double)m;
+        return checked_loss(sum / (double)m, "loss_ref");
     }
 };
 

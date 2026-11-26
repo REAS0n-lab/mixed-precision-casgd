@@ -17,6 +17,7 @@
 #include <cuda_runtime.h>
 #include <cuda_bf16.h>
 #include <cuda_fp16.h>
+#include <math_constants.h>
 
 // Row gathers (Algorithm 1, line 2)
 //
@@ -296,10 +297,11 @@ __global__ void residual_inner_kernel_bf16(
 // since each thread reads and writes only its own index.
 template<typename Loss>
 __global__ void loss_per_sample_kernel(
-    const float* __restrict__ mu,
+    const float*              mu,
     const float* __restrict__ y,
-    float*       __restrict__ loss_out, int m)
+    float*                    loss_out, int m)
 {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
-    if (i < m) loss_out[i] = Loss::loss(mu[i], y[i]);
+    if (i < m)
+        loss_out[i] = isfinite(mu[i]) && isfinite(y[i]) ? Loss::loss(mu[i], y[i]) : CUDART_NAN_F;
 }

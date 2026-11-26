@@ -43,7 +43,7 @@ differ only in the nine precision choices of Table 3.
 | `ca_sgd_f` | Recipe F | Recipe E with FP16 accumulation in the kernels |
 | `ca_sgd_g` | Recipe G | Recipe A with the cuBLAS TF32 math mode |
 | `ca_sgd_h` | Recipe H | FP16 throughout |
-| `ca_sgd_i` | Recipe I | BF16 throughout |
+| `ca_sgd_i` | Recipe I | BF16 storage, cuBLAS operands and outputs, and AllReduce. FP32 cuBLAS accumulation. |
 | `ca_sgd_j` | Recipe J | Recipe I with the Gram matrix AllReduce in FP32 |
 
 Table 5 of the paper gives the full assignment for Recipes A to I, and the
@@ -135,6 +135,10 @@ paper that it corresponds to, and states what remains a hypothesis.
   precision inside cuBLAS kernels is assumed, not tested.
 - `ca_sgd_b` evaluates its logged objective with a kernel whose grid has one
   block per local column, which limits it to 65,535 features per rank.
+- Poisson uses a clipped margin, and Recipe H stores its residual in FP16.
+  A residual beyond the finite FP16 range can overflow even with clipping.
+  The solvers abort when a warm-up or logged objective evaluation produces a
+  nonfinite result, including the FP64 reference evaluation with `--metrics`.
 - The FP64 reference objective `loss_ref` is evaluated from an FP32 copy of
   the local feature matrix, 4 bytes per entry. `sgd_bf16`, `ca_sgd_bf16`,
   `ca_sgd_d`, and `ca_sgd_f` allocate that copy only when run with

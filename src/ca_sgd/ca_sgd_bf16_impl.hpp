@@ -307,7 +307,7 @@ struct CASGD_BF16 {
         CHECK_CUDA(cudaStreamSynchronize(ctx.stream));
         thrust::device_ptr<float> ptr(d_full_margin);
         float sum = thrust::reduce(ptr, ptr + m, 0.f, thrust::plus<float>());
-        return sum / (float)m;
+        return metrics::checked_loss(sum / (float)m, "loss");
     }
 
     // Objective in FP64 on the FP32 features as supplied
