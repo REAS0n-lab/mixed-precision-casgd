@@ -173,7 +173,7 @@ theorem glmObjective_hasDerivAt_line {m n : ℕ} (ℓ δ : ℝ → ℝ → ℝ)
       simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (rectMatMulVec A h i)).const_add
         (rectMatMulVec A x i)
     have h2 := hℓ i (rectMatMulVec A x i + 0 * rectMatMulVec A h i)
-    simpa using h2.comp 0 h1
+    simpa using! h2.comp 0 h1
   rw [glmGradient_inner]
   simp only [glmObjective, hmargin]
   exact (HasDerivAt.fun_sum fun i _ => hi i).const_mul _

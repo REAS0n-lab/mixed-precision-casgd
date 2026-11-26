@@ -3,13 +3,26 @@ defaultTargets = ["SStep"]
 
 # Lean 4 formalization of components of the mixed-precision CA-SGD analysis.
 # The floating-point model comes from the third-party LeanFpAnalysis library
-# (repository lean-numerical-stability), required below at a fixed commit and
-# used unmodified.
+# (repository lean-numerical-stability). Run prepare.sh to apply its Lean 4.35
+# compatibility patch after Lake fetches the pinned revision.
 
 [[lean_lib]]
 name = "SStep"
+
+[[lean_lib]]
+name = "SStepMean"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.35.0"
 
 [[require]]
 name = "LeanFpAnalysis"
 git = "https://github.com/AlexGeorgantzas/lean-numerical-stability.git"
 rev = "2319c11960af835ae01ca4d16a2c0ef7e0408068"
+
+[[require]]
+name = "mean"
+git = "https://github.com/edemaine/mean.git"
+rev = "bcc6b85b59e29c9209ecbd0024e413f6e201571c"

@@ -19,4 +19,9 @@ jobs:
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: lean
-          build-args: SStep
+          build: "false"
+      - name: Build formalization and run Mean checks
+        working-directory: lean
+        run: |
+          bash prepare.sh
+          lake build SStep SStepMean

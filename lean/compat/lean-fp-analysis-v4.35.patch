@@ -1,0 +1,409 @@
+diff --git a/LeanFpAnalysis/FP/Analysis/Error.lean b/LeanFpAnalysis/FP/Analysis/Error.lean
+index b159f5692..f9b9170dc 100644
+--- a/LeanFpAnalysis/FP/Analysis/Error.lean
++++ b/LeanFpAnalysis/FP/Analysis/Error.lean
+@@ -240,7 +240,6 @@ relative error exactly one. -/
+ theorem noGuardBinaryT3_truncated_relError_eq_one :
+     relError (1 / 4 : ℝ) (1 / 8 : ℝ) = 1 := by
+   norm_num [relError]
+-  rfl
+
+ /-- Abstract no-guard floating-point model for Higham Chapter 2 equation
+ (2.6a,b).  This is intentionally separate from `FPModel`: add/sub use the
+diff --git a/LeanFpAnalysis/FP/Analysis/FloatingPointArithmetic.lean b/LeanFpAnalysis/FP/Analysis/FloatingPointArithmetic.lean
+index 9c3ede68c..591aed8a6 100644
+--- a/LeanFpAnalysis/FP/Analysis/FloatingPointArithmetic.lean
++++ b/LeanFpAnalysis/FP/Analysis/FloatingPointArithmetic.lean
+@@ -7014,7 +7014,7 @@ theorem normalizedMantissa_succ_of_ne_maxNormalMantissa
+     fmt.normalizedMantissa (m + 1) := by
+   have hm_le_max : m ≤ fmt.maxNormalMantissa := by
+     have hm_bound : m < fmt.maxNormalMantissa + 1 := by
+-      simpa [fmt.maxNormalMantissa_add_one] using hm.2
++      simpa [fmt.maxNormalMantissa_add_one] using! hm.2
+     exact Nat.le_of_lt_succ hm_bound
+   have hm_lt_max : m < fmt.maxNormalMantissa :=
+     lt_of_le_of_ne hm_le_max hne
+@@ -9142,7 +9142,7 @@ theorem normalizedValue_add_sameSign_sameExponent_exists_scaledIntegerCoeff
+           fmt.signValue negative * (k : ℝ) *
+             fmt.betaR ^ (e - (fmt.t : ℤ)) := by
+   refine ⟨((m + n : ℕ) : ℤ), ?_, ?_⟩
+-  · simpa using
++  · simpa using!
+       normalizedMantissa_add_lt_two_mul_mantissaBound
+         (fmt := fmt) hm hn
+   · exact fmt.normalizedValue_add_sameSign_sameExponent_eq_scaledInteger
+@@ -9161,7 +9161,7 @@ theorem normalizedValue_add_sameSign_sameExponent_finiteSystem_of_add_lt_mantiss
+   exact
+     fmt.scaledIntegerValue_finiteSystem_of_natAbs_lt_mantissaBound
+       (negative := negative) (k := ((m + n : ℕ) : ℤ)) (e := e) he
+-      (by simpa using hadd)
++      (by simpa using! hadd)
+
+ /-- Same-sign normalized operands with ordered exponents add exactly when the
+ higher-exponent operand is shifted onto the lower exponent lattice and the
+@@ -9204,7 +9204,7 @@ theorem normalizedValue_add_sameSign_orderedExponent_finiteSystem_of_alignedCoef
+       (k := ((mHigh * fmt.beta ^ q + mLow : ℕ) : ℤ))
+       (e := eLow)
+       heLow
+-      (by simpa [q] using hcoeff)
++      (by simpa [q] using! hcoeff)
+   convert hfin using 1
+   rw [← hshift]
+   simp [normalizedValue, Nat.cast_add, Nat.cast_mul, Nat.cast_pow]
+@@ -10833,7 +10833,7 @@ theorem subnormalValue_add_sameSign_finiteSystem_of_subnormalMantissas
+       (k := ((m + n : ℕ) : ℤ))
+       (e := fmt.emin)
+       ⟨le_rfl, fmt.emin_le_emax⟩
+-      (by simpa using hsum_lt_bound)
++      (by simpa using! hsum_lt_bound)
+   convert hfin using 1
+   simp [subnormalValue, Nat.cast_add]
+   ring
+@@ -10921,7 +10921,7 @@ theorem normalizedValue_add_sameSign_subnormal_finiteSystem_of_alignedCoeff_lt_m
+       (k := ((m * fmt.beta ^ q + n : ℕ) : ℤ))
+       (e := fmt.emin)
+       ⟨le_rfl, fmt.emin_le_emax⟩
+-      (by simpa [q] using hcoeff)
++      (by simpa [q] using! hcoeff)
+   convert hfin using 1
+   rw [hshift]
+   simp [subnormalValue, Nat.cast_add, Nat.cast_mul, Nat.cast_pow]
+@@ -11862,7 +11862,6 @@ theorem decimalSingleDigitFormat_not_finiteSystem_eighteen :
+   · norm_num at hzero
+   · norm_num [finiteNormalRange, minNormalMagnitude, maxFiniteMagnitude,
+       decimalSingleDigitFormat, betaR] at hnormal
+-    exact (by norm_num : ¬ (18 : ℝ) ≤ 9) hnormal
+   · norm_num [finiteUnderflowRange, minNormalMagnitude,
+       decimalSingleDigitFormat, betaR] at hunder
+
+@@ -15696,7 +15695,7 @@ theorem finiteUnderflowRoundTowardZeroNonneg_le
+     have hmul := mul_le_mul_of_nonneg_right hfloor_le hηnonneg
+     dsimp [q] at hmul
+     rw [div_mul_cancel₀ x (ne_of_gt hηpos)] at hmul
+-    simpa [mul_assoc] using hmul
++    simpa [mul_assoc] using! hmul
+
+ theorem le_finiteUnderflowRoundTowardPositiveNonneg
+     {fmt : FloatingPointFormat} {x : ℝ}
+@@ -15746,7 +15745,7 @@ theorem le_finiteUnderflowRoundTowardPositiveNonneg
+       have hmul := mul_le_mul_of_nonneg_right hqhi hηnonneg
+       dsimp [q] at hmul
+       rw [div_mul_cancel₀ x (ne_of_gt hηpos)] at hmul
+-      simpa [Nat.cast_add, Nat.cast_one, mul_assoc] using hmul
++      simpa [Nat.cast_add, Nat.cast_one, mul_assoc] using! hmul
+
+ /-- The nonnegative round-up underflow selector never exceeds the smallest
+ normal magnitude. -/
+@@ -24102,7 +24101,7 @@ theorem finiteRoundToMode_ieeeUnderflowModeRoundingEvidence_of_finiteUnderflowRa
+     fmt.ieeeUnderflowModeRoundingEvidence mode x
+       (fmt.finiteRoundToMode mode x) := by
+   cases mode
+-  · simpa [finiteRoundToMode] using fmt.finiteRoundToEven_nearestRoundingToFinite x
++  · simpa [finiteRoundToMode] using! fmt.finiteRoundToEven_nearestRoundingToFinite x
+   · constructor
+     · rw [finiteRoundToMode_towardZero,
+         fmt.finiteRoundTowardZero_eq_underflow hunder]
+@@ -30186,7 +30185,6 @@ theorem finiteRoundToEvenOp_add_negative_pos_orderedExponent_eq_exact_of_low_eq_
+       fmt.normalizedValue true mHigh eHigh +
+           fmt.normalizedValue false mLow eLow =
+         fmt.normalizedValue true (mHigh - 1) eHigh := by
+-    dsimp [a, b]
+     rw [fmt.normalizedValue_true_eq_neg_false, hlow]
+     rw [show fmt.normalizedValue true (mHigh - 1) eHigh = -a by
+       rw [fmt.normalizedValue_true_eq_neg_false]]
+@@ -30840,7 +30838,6 @@ theorem finiteRoundToEvenOp_add_negative_min_pos_orderedExponent_eq_exact_of_low
+       fmt.normalizedValue true fmt.minNormalMantissa eHigh +
+           fmt.normalizedValue false mLow eLow =
+         fmt.normalizedValue true fmt.maxNormalMantissa (eHigh - 1) := by
+-    dsimp [a, b]
+     rw [fmt.normalizedValue_true_eq_neg_false, hlow]
+     rw [show fmt.normalizedValue true fmt.maxNormalMantissa (eHigh - 1) = -a by
+       rw [fmt.normalizedValue_true_eq_neg_false]]
+@@ -36304,9 +36301,6 @@ theorem subnormalValue_false_lt_half_ulpAtExponent_of_exponent_gap_ge_t
+     rw [mul_comm (2 ^ (e - (fmt.t : ℤ) - 1)) 2]
+     rw [← mul_assoc]
+     norm_num
+-    change (1 : ℝ) * 2 ^ (e - (fmt.t : ℤ) - 1) =
+-      2 ^ (e - (fmt.t : ℤ) - 1)
+-    rw [one_mul]
+   exact lt_of_lt_of_le hlow_lt_min (by rw [hhalf_eq]; exact hpow_le)
+
+ /-- Positive normal plus negative subnormal has finite local error in the
+@@ -37414,7 +37408,6 @@ theorem finiteRoundToEvenOp_add_negative_min_normalized_pos_subnormal_eq_exact_o
+       fmt.normalizedValue true fmt.minNormalMantissa eHigh +
+           fmt.subnormalValue false n =
+         fmt.normalizedValue true fmt.maxNormalMantissa (eHigh - 1) := by
+-    dsimp [a, b]
+     rw [fmt.normalizedValue_true_eq_neg_false, hlow]
+     rw [show fmt.normalizedValue true fmt.maxNormalMantissa (eHigh - 1) = -a by
+       rw [fmt.normalizedValue_true_eq_neg_false]]
+@@ -38298,7 +38291,6 @@ theorem finiteRoundToEvenOp_add_negative_normalized_pos_subnormal_eq_exact_of_lo
+   have hsource_eq :
+       fmt.normalizedValue true m e + fmt.subnormalValue false n =
+         fmt.normalizedValue true (m - 1) e := by
+-    dsimp [a, b]
+     rw [fmt.normalizedValue_true_eq_neg_false, hlow]
+     rw [show fmt.normalizedValue true (m - 1) e = -a by
+       rw [fmt.normalizedValue_true_eq_neg_false]]
+@@ -41469,7 +41461,7 @@ theorem finiteRoundToEvenOp_sub_eq_exact_of_guardDigitBranchSubtractionData
+     fmt.finiteRoundToEvenOp BasicOp.sub x y = x - y := by
+   have hfin :
+       fmt.finiteSystem (BasicOp.exact BasicOp.sub x y) := by
+-    simpa [BasicOp.exact] using
++    simpa [BasicOp.exact] using!
+       (Or.inr (Or.inl
+         (fmt.normalizedExponentRepresentation_normalizedSystem d.hz)) :
+         fmt.finiteSystem (x - y))
+@@ -41483,7 +41475,7 @@ theorem finiteRoundToEvenOp_sub_eq_exact_of_fergusonCondition
+     fmt.finiteRoundToEvenOp BasicOp.sub x y = x - y := by
+   have hfin :
+       fmt.finiteSystem (BasicOp.exact BasicOp.sub x y) := by
+-    simpa [BasicOp.exact] using
++    simpa [BasicOp.exact] using!
+       (Or.inr (Or.inl
+         (fmt.fergusonExponentCondition_sub_normalized hcond)) :
+         fmt.finiteSystem (x - y))
+@@ -41499,7 +41491,7 @@ theorem finiteRoundToEvenOp_sub_eq_exact_of_fergusonConditionLe
+     fmt.finiteRoundToEvenOp BasicOp.sub x y = x - y := by
+   have hfin :
+       fmt.finiteSystem (BasicOp.exact BasicOp.sub x y) := by
+-    simpa [BasicOp.exact] using
++    simpa [BasicOp.exact] using!
+       (Or.inr (Or.inl
+         (fmt.fergusonExponentConditionLe_sub_normalized hcond)) :
+         fmt.finiteSystem (x - y))
+@@ -41632,8 +41624,6 @@ theorem decimalSingleDigitTwoExponentFormat_round_add_one_ninety :
+         BasicOp.exact BasicOp.add (1 : ℝ) 90 := by
+     norm_num [decimalSingleDigitTwoExponentFormat, maxFiniteMagnitude, betaR,
+       BasicOp.exact]
+-    change (90 : ℝ) < 91
+-    norm_num
+   have hmax :=
+     nearestRoundingToFinite_eq_maxFiniteMagnitude_of_gt_maxFiniteMagnitude
+       hround hgt
+diff --git a/LeanFpAnalysis/FP/Analysis/MatrixAlgebra.lean b/LeanFpAnalysis/FP/Analysis/MatrixAlgebra.lean
+index ea7ad003c..c9c90ca54 100644
+--- a/LeanFpAnalysis/FP/Analysis/MatrixAlgebra.lean
++++ b/LeanFpAnalysis/FP/Analysis/MatrixAlgebra.lean
+@@ -192,7 +192,7 @@ theorem isLeftInverse_nonsingInv_of_det_isUnit (n : ℕ)
+       (Inv.inv (α := Matrix (Fin n) (Fin n) ℝ)
+         (T : Matrix (Fin n) (Fin n) ℝ)) i x * T x j) =
+       (if i = j then 1 else 0)
+-  simpa [Matrix.mul_apply] using h
++  simpa [Matrix.mul_apply] using! h
+
+ /-- A matrix with unit determinant has a right inverse in the repository's
+     `IsRightInverse` predicate. -/
+@@ -211,7 +211,7 @@ theorem isRightInverse_nonsingInv_of_det_isUnit (n : ℕ)
+         (Inv.inv (α := Matrix (Fin n) (Fin n) ℝ)
+           (T : Matrix (Fin n) (Fin n) ℝ)) x j) =
+       (if i = j then 1 else 0)
+-  simpa [Matrix.mul_apply] using h
++  simpa [Matrix.mul_apply] using! h
+
+ /-- A matrix with unit determinant has a two-sided inverse in the repository's
+     `IsInverse` predicate. -/
+@@ -302,6 +302,7 @@ theorem det_ne_zero_of_lower_triangular_diag_ne_zero (n : ℕ)
+     (hdiag : ∀ i : Fin n, T i i ≠ 0) :
+     Matrix.det (T : Matrix (Fin n) (Fin n) ℝ) ≠ 0 := by
+   classical
++  change Matrix.det (Matrix.of T) ≠ 0
+   rw [← Matrix.det_transpose]
+   apply det_ne_zero_of_upper_triangular_diag_ne_zero n
+     (fun i j : Fin n => T j i)
+@@ -1625,7 +1626,7 @@ theorem frobNormSq_matMul_le {n : ℕ} (A B : Fin n → Fin n → ℝ) :
+ theorem frobNorm_matMul_le {n : ℕ} (A B : Fin n → Fin n → ℝ) :
+     frobNorm (matMul n A B) ≤ frobNorm A * frobNorm B := by
+   unfold matMul
+-  simpa [Matrix.mul_apply] using
++  simpa [Matrix.mul_apply] using!
+     (Matrix.frobenius_norm_mul (Matrix.of A : Matrix (Fin n) (Fin n) ℝ)
+       (Matrix.of B : Matrix (Fin n) (Fin n) ℝ))
+
+@@ -1693,7 +1694,7 @@ theorem frobNormSq_add_le {n : ℕ} (A B : Fin n → Fin n → ℝ) :
+ /-- **Frobenius triangle inequality**: ‖A + B‖_F ≤ ‖A‖_F + ‖B‖_F. -/
+ theorem frobNorm_add_le {n : ℕ} (A B : Fin n → Fin n → ℝ) :
+     frobNorm (fun i j => A i j + B i j) ≤ frobNorm A + frobNorm B := by
+-  simpa using
++  simpa using!
+     (norm_add_le (Matrix.of A : Matrix (Fin n) (Fin n) ℝ)
+       (Matrix.of B : Matrix (Fin n) (Fin n) ℝ))
+
+@@ -1705,12 +1706,12 @@ theorem frobNormSq_neg {n : ℕ} (A : Fin n → Fin n → ℝ) :
+ /-- Frobenius norm is invariant under negation: ‖-A‖_F = ‖A‖_F. -/
+ theorem frobNorm_neg {n : ℕ} (A : Fin n → Fin n → ℝ) :
+     frobNorm (fun i j => -A i j) = frobNorm A := by
+-  simpa using norm_neg (Matrix.of A : Matrix (Fin n) (Fin n) ℝ)
++  simpa using! norm_neg (Matrix.of A : Matrix (Fin n) (Fin n) ℝ)
+
+ /-- **Frobenius triangle inequality for subtraction**: ‖A - B‖_F ≤ ‖A‖_F + ‖B‖_F. -/
+ theorem frobNorm_sub_le {n : ℕ} (A B : Fin n → Fin n → ℝ) :
+     frobNorm (fun i j => A i j - B i j) ≤ frobNorm A + frobNorm B := by
+-  simpa [sub_eq_add_neg] using
++  simpa [sub_eq_add_neg] using!
+     (norm_sub_le (Matrix.of A : Matrix (Fin n) (Fin n) ℝ)
+       (Matrix.of B : Matrix (Fin n) (Fin n) ℝ))
+
+@@ -5215,7 +5216,7 @@ theorem rectOpNorm2Le_finiteTranspose_of_rectOpNorm2Le {m n : ℕ}
+                 intro j _
+                 ring
+         _ = ∑ i : Fin m, y i * rectMatMulVec M x i := by
+-                simpa [z, rectMatMulVec] using
++                simpa [z, rectMatMulVec] using!
+                   (finiteVecInnerProduct_finiteMatVec_eq_transpose M y x).symm
+         _ = ∑ i : Fin m, rectMatMulVec M x i * y i := by
+                 apply Finset.sum_congr rfl
+@@ -6134,7 +6135,7 @@ theorem frobNormRect_rectMatMul_le {m n p : ℕ}
+   have hA : 0 ≤ frobNormRect A := frobNormRect_nonneg A
+   apply frobNormRect_le_of_col_vecNorm2_le_rect (rectMatMul A B) B hA
+   intro j
+-  simpa [rectMatMul, rectMatMulVec] using
++  simpa [rectMatMul, rectMatMulVec] using!
+     (vecNorm2_rectMatMulVec_le_frobNormRect_mul A (fun k : Fin n => B k j))
+
+ /-- Frobenius submultiplicativity for a square matrix acting on a rectangular
+@@ -6143,7 +6144,7 @@ theorem frobNorm_matMulRect_le {m p : ℕ}
+     (A : Fin m → Fin m → ℝ) (B : Fin m → Fin p → ℝ) :
+     frobNorm (matMulRect m m p A B) ≤ frobNorm A * frobNorm B := by
+   have h := frobNormRect_rectMatMul_le A B
+-  simpa [matMulRect, frobNormRect_eq_frobNormFn] using h
++  simpa [matMulRect, frobNormRect_eq_frobNormFn] using! h
+
+ /-- Matrix-vector product squared-sum bound using the Frobenius norm:
+     `∑ᵢ ((Ax)_i)^2 ≤ ‖A‖²_F * ∑ⱼ x_j^2`.
+@@ -6550,7 +6551,7 @@ theorem frobNormRect_matMulRectLeft_le {m n : ℕ}
+     frobNormRect (matMulRectLeft U A) ≤ frobNorm U * frobNormRect A := by
+   rw [frobNormRect_eq_frobNormFn, frobNormRect_eq_frobNormFn]
+   unfold matMulRectLeft
+-  simpa [Matrix.mul_apply, Matrix.of_apply] using
++  simpa [Matrix.mul_apply, Matrix.of_apply] using!
+     (Matrix.frobenius_norm_mul (Matrix.of U : Matrix (Fin m) (Fin m) ℝ)
+       (Matrix.of A : Matrix (Fin m) (Fin n) ℝ))
+
+@@ -6560,7 +6561,7 @@ theorem frobNormRect_matMulRectRight_le {m n : ℕ}
+     frobNormRect (matMulRectRight A V) ≤ frobNormRect A * frobNorm V := by
+   rw [frobNormRect_eq_frobNormFn, frobNormRect_eq_frobNormFn]
+   unfold matMulRectRight
+-  simpa [Matrix.mul_apply, Matrix.of_apply] using
++  simpa [Matrix.mul_apply, Matrix.of_apply] using!
+     (Matrix.frobenius_norm_mul (Matrix.of A : Matrix (Fin m) (Fin n) ℝ)
+       (Matrix.of V : Matrix (Fin n) (Fin n) ℝ))
+
+@@ -6924,7 +6925,7 @@ theorem infNorm_matMul_le {n : ℕ} (_hn : 0 < n)
+     (A B : Fin n → Fin n → ℝ) :
+     infNorm (matMul n A B) ≤ infNorm A * infNorm B := by
+   unfold infNorm matMul
+-  simpa [Matrix.mul_apply] using
++  simpa [Matrix.mul_apply] using!
+     (Matrix.linfty_opNorm_mul (Matrix.of A : Matrix (Fin n) (Fin n) ℝ)
+       (Matrix.of B : Matrix (Fin n) (Fin n) ℝ))
+
+@@ -7087,7 +7088,7 @@ theorem infNormVec_matMulVec_le {n : ℕ} (_hn : 0 < n)
+     (A : Fin n → Fin n → ℝ) (v : Fin n → ℝ) :
+     infNormVec (matMulVec n A v) ≤ infNorm A * infNormVec v := by
+   unfold infNormVec infNorm matMulVec
+-  simpa [Matrix.mulVec] using
++  simpa [Matrix.mulVec] using!
+     (Matrix.linfty_opNorm_mulVec (Matrix.of A : Matrix (Fin n) (Fin n) ℝ) v)
+
+ /-- Infinity norm of |A| equals infinity norm of A. -/
+diff --git a/LeanFpAnalysis/FP/Analysis/Rounding.lean b/LeanFpAnalysis/FP/Analysis/Rounding.lean
+index 7fdac0f46..db15b17cd 100644
+--- a/LeanFpAnalysis/FP/Analysis/Rounding.lean
++++ b/LeanFpAnalysis/FP/Analysis/Rounding.lean
+@@ -798,9 +798,6 @@ lemma gamma_add_div_one_sub_gamma_le_of_le (fp : FPModel) (k j : ℕ)
+     rw [hden_simpl]
+     field_simp [hdA, hdB, hd2B, hd2B', hdAB]
+     ring_nf
+-    norm_num [Nat.rawCast]
+-    change A * B * (Nat.rawCast 1 : ℝ) = A * B
+-    simp [Nat.rawCast]
+   rw [key]
+   apply div_nonneg
+   · apply mul_nonneg
+diff --git a/LeanFpAnalysis/FP/Analysis/RoundingProductBounds.lean b/LeanFpAnalysis/FP/Analysis/RoundingProductBounds.lean
+index d1e7d08a8..5b1306b31 100644
+--- a/LeanFpAnalysis/FP/Analysis/RoundingProductBounds.lean
++++ b/LeanFpAnalysis/FP/Analysis/RoundingProductBounds.lean
+@@ -3,7 +3,6 @@
+ -- Sharper small-unit product bounds from Higham Chapter 3, Lemma 3.4.
+
+ import LeanFpAnalysis.FP.Analysis.Rounding
+-import LeanFpAnalysis.FP.Analysis.LiebTrace
+ import Mathlib.Analysis.Complex.ExponentialBounds
+ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+@@ -36,7 +35,7 @@ theorem prod_one_add_delta_bounds (n : ℕ) {u : ℝ}
+       have hlower : -u ≤ delta i := (abs_le.mp (hdelta i)).1
+       linarith
+     simpa using
+-      (Finset.prod_le_prod
++      (Finset.prod_le_prod₀
+         (s := (Finset.univ : Finset (Fin n)))
+         (f := fun _i : Fin n => 1 - u)
+         (g := fun i : Fin n => 1 + delta i)
+@@ -51,7 +50,7 @@ theorem prod_one_add_delta_bounds (n : ℕ) {u : ℝ}
+       have hupper : delta i ≤ u := (abs_le.mp (hdelta i)).2
+       linarith
+     simpa using
+-      (Finset.prod_le_prod
++      (Finset.prod_le_prod₀
+         (s := (Finset.univ : Finset (Fin n)))
+         (f := fun i : Fin n => 1 + delta i)
+         (g := fun _i : Fin n => 1 + u)
+@@ -71,7 +70,8 @@ theorem prod_one_add_delta_abs_sub_one_le_exp_sub_one (n : ℕ) {u : ℝ}
+   have hbern :
+       1 - x ≤ (1 - u) ^ n := by
+     have hpow := one_add_mul_le_pow (a := -u) (n := n) (by linarith)
+-    simpa [x] using hpow
++    rw [sub_le_iff_le_add]
++    simpa [x, sub_eq_add_neg] using! hpow
+   have hP_lower : 1 - x ≤ P := by
+     exact hbern.trans (by simpa [P] using hbounds.1)
+   have hone_add_le_exp : 1 + u ≤ Real.exp u := by
+@@ -105,27 +105,12 @@ for `0 < x < 0.01`, `exp(x)-1 < 1.01*x`. -/
+ theorem real_exp_sub_one_lt_101_mul_of_pos_of_lt_cent {x : ℝ}
+     (hx0 : 0 < x) (hxsmall : x < (1 / 100 : ℝ)) :
+     Real.exp x - 1 < (101 / 100 : ℝ) * x := by
+-  have hx0le : 0 ≤ x := le_of_lt hx0
+-  have hx1 : x ≤ 1 := by nlinarith
+-  have hquad :=
+-    real_exp_mul_le_quadratic_of_nonneg_of_nonneg_of_le_one
+-      (a := 1) (x := x) zero_le_one hx0le hx1
+-  have hquad' :
+-      Real.exp x ≤ 1 + x + (Real.exp 1 - 1 - 1) * x ^ 2 := by
+-    simpa [one_mul] using hquad
+-  have hcoeff : Real.exp 1 - 1 - 1 ≤ 1 := by
+-    have h := Real.exp_one_lt_three
+-    linarith
+-  have htail_le : (Real.exp 1 - 1 - 1) * x ^ 2 ≤ x ^ 2 := by
+-    simpa [one_mul] using
+-      mul_le_mul_of_nonneg_right hcoeff (sq_nonneg x)
+-  have hx_sq_lt : x ^ 2 < (1 / 100 : ℝ) * x := by
+-    nlinarith
+-  calc
+-    Real.exp x - 1 ≤ x + (Real.exp 1 - 1 - 1) * x ^ 2 := by linarith
+-    _ ≤ x + x ^ 2 := by linarith
+-    _ < x + (1 / 100 : ℝ) * x := by linarith
+-    _ = (101 / 100 : ℝ) * x := by ring
++  have hx1 : x ≤ 1 := by linarith
++  have hbound := Real.exp_bound' hx0.le hx1 (n := 3) (by decide)
++  norm_num [Finset.sum_range_succ, Nat.factorial] at hbound
++  have hx_cube := mul_le_mul_of_nonneg_left hx1 (sq_nonneg x)
++  have hx_sq := mul_lt_mul_of_pos_right hxsmall hx0
++  nlinarith
+
+ /-- Padé-type exponential cap used in Higham Problem 3.2:
+ for `0 < x < 2`, `exp(x)-1 < x/(1-x/2)`. -/
+diff --git a/LeanFpAnalysis/FP/Model.lean b/LeanFpAnalysis/FP/Model.lean
+index 79266b5f5..82fc93402 100644
+--- a/LeanFpAnalysis/FP/Model.lean
++++ b/LeanFpAnalysis/FP/Model.lean
+@@ -172,6 +172,6 @@ theorem not_forall_u_le_cap (Ucap : ℝ) :
+     linarith
+   let fp : FPModel := FPModel.exactWithUnitRoundoff uBig huBig_nonneg
+   have hle : uBig ≤ Ucap := by
+-    simpa [fp, uBig] using hcap fp
++    simpa [fp, uBig] using! hcap fp
+   have hU : Ucap ≤ max 0 Ucap := le_max_right 0 Ucap
+   linarith

@@ -13,20 +13,29 @@ paper.
 
 ## Build
 
+    bash prepare.sh
     lake exe cache get
     lake build
 
-The toolchain is fixed by `lean-toolchain` and the dependencies by
-`lake-manifest.json`. `lake exe cache get` downloads prebuilt Mathlib
-objects. The sources contain no `sorry`, and the theorems named below depend
-only on the axioms `propext`, `Classical.choice`, and `Quot.sound`.
+Run these commands from `lean/`. The toolchain and Mathlib are pinned to
+`v4.35.0` to match Mean. `prepare.sh` fetches the revisions in
+`lake-manifest.json` and applies the checked-in LeanFpAnalysis compatibility
+patch. `lake exe cache get` downloads prebuilt Mathlib objects. The sources
+contain no `sorry`, and the theorems named below depend only on the axioms
+`propext`, `Classical.choice`, and `Quot.sound`.
+
+    lake build SStepMean
+
+This optional target runs 11 Mean expression round trips, compares three
+restated theorem types with the release declarations, and checks the formula
+in Equation (15). CI builds both targets.
 
 ## Model and dependencies
 
 - Floating-point statements use the rounding model of the third-party
   `LeanFpAnalysis` library (repository
   [lean-numerical-stability](https://github.com/AlexGeorgantzas/lean-numerical-stability),
-  MIT license, required at a fixed commit and used unmodified). Each rounded
+  MIT license, pinned with a Lean 4.35 compatibility patch). Each rounded
   operation satisfies fl(x op y) = (x op y)(1 + delta) with |delta| <= u.
   Overflow and underflow are not modeled.
 - One outer iteration of Algorithm 1 is modeled in `LocalModel` by its exact

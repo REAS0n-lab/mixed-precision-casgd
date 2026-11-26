@@ -120,8 +120,11 @@ The formal statements are conditional in the same way as the paper's.
 paper that it corresponds to, and states what remains a hypothesis.
 
     cd lean
+    bash prepare.sh
     lake exe cache get
     lake build
+
+Run `lake build SStepMean` to check the formal statements with Mean.
 
 ## Notes
 

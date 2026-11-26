@@ -1,4 +1,7 @@
-import Mathlib
+import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.Positivity
+import Mathlib.Topology.MetricSpace.Pseudo.Defs
 import SStep.CASGD.FirstOrder
 
 /-!
@@ -143,7 +146,7 @@ theorem kernelFactor_expands (q c : ℕ) (uin uacc uout : ℝ) :
       ((c : ℝ) * uin + (q : ℝ) * uacc + uout) := by
   have h := ((Expands.powOneAdd uin c).mulOne (gammaQ_expands q uacc).addOne).mulOne
     (Expands.linear uout).addOne
-  simpa only [kernelFactor] using h.subOne
+  simpa only [kernelFactor] using! h.subOne
 
 /-- Hold the data and the symbolic coefficients fixed as the roundoffs scale. -/
 noncomputable def scaledBudget (B : LocalBudget) (uc : ℝ)
@@ -259,7 +262,7 @@ theorem rho_expands (B : LocalBudget) (uc : ℝ) {φr φG φg : ℝ → ℝ}
     ring
   have hρ : Expands (fun t => (S t).ρblock) 0 (A0 * (B.Ks * q1) + o1) := by
     simpa only [LocalBudget.ρblock, LocalBudget.epsBound, div_eq_mul_inv,
-      zero_mul, mul_zero, zero_add, add_zero, one_mul, mul_one] using
+      zero_mul, mul_zero, zero_add, add_zero, one_mul, mul_one] using!
       (hAout.mul ((hQ.constMul B.Ks).mul hτ.invOneSub)).add hBout
   rw [hsum] at hρ
   exact hρ
