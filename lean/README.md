@@ -61,9 +61,15 @@ in Equation (15). CI builds both targets.
 
 ## Local error (Section 5.3, Appendix A.1)
 
+`OuterIteration.mixed_precision_local_error_paper` allows general nonnegative
+correction coefficients. To recover Theorem 5.6 as written, choose
+`R.corr = CorrectionCoeffs.paper s b uc` with `(s - 1) b uc < 1`.
+`KernelParams.ψc_paper` and `LocalBudget.Bc_paper` give the paper's formulas
+for `ψc` and `Bc`.
+
 | Lean (module) | Paper | Relation |
 |---|---|---|
-| `OuterIteration.mixed_precision_local_error_paper` (`MixedPrecisionTheorem`) | Theorem 5.6, Eq. (11), and the bound on \|\|d^ - d\|\|_2 | Same statement for the model above, with K_s, \|\|H_L\|\|_2, \|\|Y\|\|_2, beta_Y the exact operator 2-norms (`paperBudget`) |
+| `OuterIteration.mixed_precision_local_error_paper` (`MixedPrecisionTheorem`) | Theorem 5.6, Eq. (11), and the bound on \|\|d^ - d\|\|_2 | Exact operator 2-norms (`paperBudget`) and general correction coefficients. The choice above recovers the paper's bound. |
 | `OuterIteration.mixed_precision_local_error` (`MixedPrecisionTheorem`) | Theorem 5.6 | The same with any valid bounds in place of the four norms |
 | `KernelParams.θr`, `θG`, `θg`, `ψc`; `LocalBudget.Br` ... `ρblock` (`LocalModel`) | Eq. (8), (9), (10), (11) | Same expressions; psi_c and B_c are written in the correction coefficients, and `KernelParams.ψc_paper`, `LocalBudget.Bc_paper` (`CorrectionBound`) show that they equal the displayed ones |
 | `OuterIteration.Tr`, `TG`, `Tg`, `Tc` (`LocalModel`) | Source quantities, Eq. (7) | Same quantities |
