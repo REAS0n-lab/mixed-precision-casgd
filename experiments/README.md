@@ -129,6 +129,10 @@ used for strong scaling.
 
 ### Table 10: end-to-end speedup
 
+The `b = 8` comparison holds the dataset, mini-batch size, update count,
+and number of sampled rows fixed. At the same seed, the released SGD and
+CA-SGD solvers start at different offsets in the Philox stream.
+
     sgd         [DATA] --m <m> --n <n> --b <32|8> --H 2048 --eta <eta> \
                 --seed <seed> --loss <loss> --log-every 2049
     ca_sgd      [DATA] --m <m> --n <n> --b 8 --s 64 --H 32 --eta <eta> \
